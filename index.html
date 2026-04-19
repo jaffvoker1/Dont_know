@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Не умею · счётчик до 1 000 000</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: linear-gradient(145deg, #1a1e2b 0%, #262d3e 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
+      padding: 1.5rem;
+      margin: 0;
+    }
+
+    .card {
+      background: rgba(20, 25, 35, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 3rem 1.5rem 3rem 1.5rem;
+      box-shadow: 0 30px 50px -15px rgba(0, 0, 0, 0.5), 
+                  0 10px 20px -5px rgba(0, 0, 0, 0.3),
+                  inset 0 1px 0 #ffffff10;
+      padding: 3rem 3.5rem;
+      max-width: 850px;
+      width: 100%;
+      text-align: center;
+      border: 1px solid #3a4458;
+      transition: all 0.2s ease;
+    }
+
+    h1 {
+      font-weight: 400;
+      font-size: 2.3rem;
+      letter-spacing: 2px;
+      color: #e3d9cc;
+      margin-bottom: 2.2rem;
+      border-bottom: 2px dashed #4e5a70;
+      padding-bottom: 1.2rem;
+      display: inline-block;
+      text-shadow: 0 2px 5px #00000030;
+    }
+
+    .click-area {
+      margin: 1rem 0 2.2rem 0;
+    }
+
+    .click-word {
+      display: inline-block;
+      font-size: 6.5rem;
+      font-weight: 750;
+      line-height: 1.2;
+      background: #2f3a4b;
+      padding: 0.7rem 2.5rem 1rem 2.5rem;
+      border-radius: 140px 50px 140px 50px;
+      color: #f2e3d5;
+      box-shadow: 0 22px 30px -12px #0b0f16, 
+                  0 6px 0 0 #1a212b,
+                  inset 0 -3px 0 #5a6a80;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.1s cubic-bezier(0.2, 0.9, 0.4, 1);
+      border: 2px solid #5e6f88;
+      text-shadow: 3px 3px 0 #1e2530;
+      transform: translateY(0);
+    }
+
+    .click-word:hover {
+      background: #3f4c60;
+      box-shadow: 0 18px 28px -10px #05080c, 0 5px 0 0 #151c26, inset 0 -2px 0 #7c8da3;
+      transform: scale(1.01) translateY(-2px);
+      color: #fff3e6;
+      border-color: #7c8da3;
+    }
+
+    .click-word:active {
+      transform: translateY(4px);
+      box-shadow: 0 10px 16px -8px #000000, 0 2px 0 0 #121822, inset 0 2px 6px #364153;
+      background: #364153;
+      transition: all 0.03s;
+    }
+
+    .counter-panel {
+      background: #1b222dcc;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 70px 25px 70px 25px;
+      padding: 1.8rem 1.2rem;
+      margin: 2rem 0 1.8rem;
+      border: 1px solid #414f64;
+      box-shadow: inset 0 0 0 1px #2f3a4a, 0 15px 20px -15px #03060a;
+    }
+
+    .counter-label {
+      font-size: 1.2rem;
+      text-transform: uppercase;
+      letter-spacing: 8px;
+      font-weight: 300;
+      color: #b1bfd0;
+      margin-bottom: 0.8rem;
+    }
+
+    .counter-value {
+      font-size: 5.8rem;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #f0e3d5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 4px 12px #00000060;
+      background: #0f141e60;
+      border-radius: 60px;
+      padding: 0.2rem 0.8rem;
+      margin: 0 auto;
+      max-width: 500px;
+      border: 1px dashed #697b94;
+    }
+
+    .counter-value span {
+      background: #1a2330e0;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 0.1rem 1rem;
+      border-radius: 60px;
+      box-shadow: inset 0 1px 5px #3a4a5e, 0 8px 12px -10px #020304;
+    }
+
+    .progress-ring {
+      margin: 1.5rem 0 1.2rem;
+      width: 100%;
+      height: 18px;
+      background: #1e2532;
+      border-radius: 40px;
+      box-shadow: inset 0 3px 8px #080c12;
+      overflow: hidden;
+      border: 1px solid #384456;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #c99e6e, #e6bc92, #f5d7b3);
+      border-radius: 40px;
+      box-shadow: 0 0 12px #dbb088;
+      transition: width 0.2s ease-out;
+    }
+
+    /* блок ввода значения */
+    .set-value-section {
+      margin: 2.5rem 0 1.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      background: #1a233280;
+      padding: 1.2rem 1.8rem;
+      border-radius: 50px;
+      backdrop-filter: blur(5px);
+      border: 1px solid #415065;
+    }
+
+    .set-label {
+      color: #cbd6e4;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      font-weight: 350;
+    }
+
+    .value-input {
+      background: #0e141e;
+      border: 2px solid #4b5f78;
+      border-radius: 60px;
+      padding: 0.8rem 1.2rem;
+      font-size: 1.5rem;
+      font-weight: 600;
+      width: 200px;
+      text-align: center;
+      color: #f2e3d0;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      box-shadow: inset 0 3px 10px #020408, 0 2px 0 #2b3648;
+      transition: border 0.15s, box-shadow 0.15s;
+    }
+
+    .value-input:focus {
+      border-color: #c99e6e;
+      box-shadow: inset 0 3px 10px #010101, 0 0 0 3px #b68b5e30;
+    }
+
+    .value-input::placeholder {
+      color: #6f7f94;
+      font-size: 1rem;
+      font-weight: 300;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      background: #28323f;
+      border: none;
+      border-bottom: 3px solid #10171f;
+      padding: 0.7rem 1.8rem;
+      border-radius: 60px;
+      font-size: 1.2rem;
+      font-weight: 550;
+      color: #e3d7c8;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 6px 12px -6px #04070b, inset 0 1px 0 #5c7088;
+      transition: all 0.12s;
+      letter-spacing: 1px;
+      border: 1px solid #4f627a;
+    }
+
+    .btn:hover {
+      background: #354759;
+      border-bottom-width: 2px;
+      transform: translateY(1px);
+      box-shadow: 0 8px 14px -8px #020406, inset 0 1px 0 #7f95b0;
+      color: #fff4e9;
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      border-bottom-width: 1px;
+      box-shadow: inset 0 3px 10px #0f141c;
+      background: #1f2938;
+    }
+
+    .reset-hint {
+      margin-top: 2.2rem;
+      font-size: 1rem;
+      color: #9babc0;
+      opacity: 0.9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 25px;
+      flex-wrap: wrap;
+    }
+
+    .tiny-note {
+      color: #7e8da2;
+      margin-top: 1.2rem;
+      font-size: 0.95rem;
+    }
+
+    /* адаптив */
+    @media (max-width: 600px) {
+      .card {
+        padding: 2rem 1.5rem;
+      }
+      .click-word {
+        font-size: 4.2rem;
+        padding: 0.5rem 1.5rem;
+      }
+      .counter-value {
+        font-size: 3.8rem;
+      }
+      h1 {
+        font-size: 1.8rem;
+      }
+      .value-input {
+        width: 160px;
+        font-size: 1.3rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .set-value-section {
+        flex-direction: column;
+      }
+      .action-buttons {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    /* Число при максимальном значении */
+    .max-glow span {
+      color: #f5cba0 !important;
+      text-shadow: 0 0 15px #dba56b;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h1>🌀 НЕ УМЕЮ · до 1 000 000 🌀</h1>
+  
+  <div class="click-area">
+    <div class="click-word" id="clickWord" tabindex="0" role="button" aria-label="Нажимайте, счётчик растёт до миллиона и сбрасывается">Не умею</div>
+  </div>
+
+  <div class="counter-panel">
+    <div class="counter-label">текущий счёт</div>
+    <div class="counter-value" id="counterValueContainer">
+      <span id="counterDisplay">0</span>
+    </div>
+  </div>
+
+  <!-- прогресс-бар до 1 000 000 -->
+  <div class="progress-ring">
+    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
+  </div>
+
+  <!-- блок ввода произвольного значения -->
+  <div class="set-value-section">
+    <span class="set-label">🎯 установить</span>
+    <input type="number" id="valueInput" class="value-input" placeholder="0 … 1 000 000" min="0" max="1000000" step="1" value="0">
+    <div class="action-buttons">
+      <button class="btn" id="setBtn">✔ задать</button>
+      <button class="btn" id="resetBtn">↻ сброс</button>
+    </div>
+  </div>
+
+  <div class="reset-hint">
+    <span>💡 клик по «Не умею» +1 · при 1 000 000 → 0</span>
+  </div>
+  <div class="tiny-note">
+    можно вписать число от 0 до 1 000 000 · прогресс и счётчик обновятся
+  </div>
+</div>
+
+<script>
+  (function() {
+    "use strict";
+
+    // ----- элементы -----
+    const clickWordEl = document.getElementById('clickWord');
+    const counterDisplaySpan = document.getElementById('counterDisplay');
+    const progressFillDiv = document.getElementById('progressFill');
+    const counterValueContainer = document.getElementById('counterValueContainer');
+    
+    const valueInput = document.getElementById('valueInput');
+    const setBtn = document.getElementById('setBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    // ----- константы -----
+    const MAX_COUNT = 1000000;        // 1 000 000
+    const MIN_COUNT = 0;
+
+    // ----- состояние -----
+    let counter = 0;   // текущее значение
+
+    // ----- утилиты -----
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    // форматирование больших чисел (с разделителями тысяч)
+    function formatNumber(num) {
+      return num.toLocaleString('ru-RU');
+    }
+
+    // обновление отображения (число + прогресс)
+    function updateUI() {
+      // обновляем текст с форматированием
+      counterDisplaySpan.textContent = formatNumber(counter);
+      
+      // прогресс-бар (проценты)
+      const percent = (counter / MAX_COUNT) * 100;
+      progressFillDiv.style.width = percent + '%';
+
+      // визуальный эффект, когда значение максимальное
+      if (counter === MAX_COUNT) {
+        counterValueContainer.classList.add('max-glow');
+      } else {
+        counterValueContainer.classList.remove('max-glow');
+      }
+
+      // обновляем поле ввода, чтобы оно отражало текущее значение (не обязательно, но удобно)
+      // синхронизируем только если поле не в фокусе, чтобы не мешать вводу
+      if (document.activeElement !== valueInput) {
+        valueInput.value = counter;
+      }
+    }
+
+    // установка нового значения с проверкой границ
+    function setCounter(newValue) {
+      // приводим к целому
+      let intValue = Math.floor(Number(newValue));
+      if (isNaN(intValue)) intValue = 0;
+      
+      intValue = clamp(intValue, MIN_COUNT, MAX_COUNT);
+      
+      if (counter !== intValue) {
+        counter = intValue;
+        updateUI();
+      } else {
+        // если значение не изменилось, всё равно обновим UI (на случай рассинхрона)
+        updateUI();
+      }
+    }
+
+    // ----- обработчики -----
+
+    // клик по слову "Не умею"
+    function handleClickOnWord() {
+      let newCounter = counter + 1;
+      
+      // если превысили максимум — сбрасываем в 0
+      if (newCounter > MAX_COUNT) {
+        newCounter = 0;
+      }
+      
+      counter = newCounter;
+      updateUI();
+
+      // тактильная анимация кнопки
+      clickWordEl.style.transform = 'scale(0.97) translateY(3px)';
+      setTimeout(() => {
+        clickWordEl.style.transform = '';
+      }, 70);
+    }
+
+    // сброс в 0 (через кнопку сброса)
+    function resetToZero() {
+      setCounter(0);
+      // синхронизируем поле ввода с 0
+      valueInput.value = 0;
+      
+      // анимация кнопки
+      resetBtn.style.transform = 'scale(0.96)';
+      setTimeout(() => resetBtn.style.transform = '', 100);
+    }
+
+    // установка значения из input
+    function setFromInput() {
+      const rawValue = valueInput.value.trim();
+      let parsed = parseInt(rawValue, 10);
+      
+      if (isNaN(parsed)) {
+        parsed = 0;
+      }
+      
+      // ограничение
+      parsed = clamp(parsed, MIN_COUNT, MAX_COUNT);
+      
+      setCounter(parsed);
+      // обновим поле ввода на случай, если ввели что-то вне диапазона
+      valueInput.value = parsed;
+      
+      // анимация кнопки "задать"
+      setBtn.style.transform = 'scale(0.96)';
+      setTimeout(() => setBtn.style.transform = '', 100);
+    }
+
+    // обработка ввода с клавиатуры: Enter в поле ввода — установить
+    function handleInputKeydown(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        setFromInput();
+      }
+    }
+
+    // при потере фокуса — автоматически корректируем значение в поле, если оно некорректное
+    function handleInputBlur() {
+      let raw = valueInput.value.trim();
+      let num = parseInt(raw, 10);
+      if (isNaN(num)) num = counter; // если пусто, возвращаем текущее
+      num = clamp(num, MIN_COUNT, MAX_COUNT);
+      valueInput.value = num;
+      // не меняем счётчик автоматически при блюре — только если пользователь нажмёт "задать"
+      // но синхронизируем отображение поля
+    }
+
+    // клавиатурная доступность для слова
+    function handleWordKeydown(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleClickOnWord();
+      }
+    }
+
+    // ----- привязка событий -----
+    clickWordEl.addEventListener('click', handleClickOnWord);
+    clickWordEl.addEventListener('keydown', handleWordKeydown);
+    
+    resetBtn.addEventListener('click', resetToZero);
+    setBtn.addEventListener('click', setFromInput);
+    
+    valueInput.addEventListener('keydown', handleInputKeydown);
+    valueInput.addEventListener('blur', handleInputBlur);
+    
+    // дополнительно: при фокусе на слове показываем обводку
+    clickWordEl.addEventListener('focus', () => {
+      clickWordEl.style.outline = '3px solid #b9946a';
+    });
+    clickWordEl.addEventListener('blur', () => {
+      clickWordEl.style.outline = '';
+    });
+
+    // предотвращаем случайный submit формы (если бы была)
+    // и пробел на кнопках
+    [setBtn, resetBtn].forEach(btn => {
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Space') {
+          e.preventDefault();
+        }
+      });
+    });
+
+    // инициализация UI
+    // установим атрибуты для доступности
+    clickWordEl.setAttribute('aria-label', 'Не умею. Нажмите, чтобы увеличить счётчик. После 1 000 000 сбрасывается в 0.');
+    
+    // начальное значение 0, прогресс 0
+    counter = 0;
+    valueInput.value = 0;
+    updateUI();
+
+    // синхронизируем input при изменении через клик (уже сделано в updateUI, но только если не в фокусе)
+    // добавим также слушатель на input для моментального ограничения вводимых символов (только цифры)
+    valueInput.addEventListener('input', function() {
+      // разрешаем только цифры, минус убираем
+      this.value = this.value.replace(/[^\d]/g, '');
+      if (this.value === '') this.value = '0';
+      let num = parseInt(this.value, 10);
+      if (num > MAX_COUNT) {
+        this.value = MAX_COUNT;
+      }
+    });
+
+    // чтобы стрелки вверх/вниз не уходили за пределы
+    valueInput.addEventListener('change', function() {
+      let num = parseInt(this.value, 10);
+      if (isNaN(num)) num = 0;
+      num = clamp(num, MIN_COUNT, MAX_COUNT);
+      this.value = num;
+    });
+
+    // дополнительная фича: клик по прогресс-бару не нужен, но можно добавить сброс по двойному клику (бонус)
+    // не обязательно, но пусть будет как скрытая возможность
+    progressFillDiv.addEventListener('dblclick', () => {
+      resetToZero();
+    });
+
+  })();
+</script>
+</body>
+</html>
