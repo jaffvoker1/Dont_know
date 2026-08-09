@@ -1,557 +1,486 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Не умею · счётчик до 1 000 000</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      background: linear-gradient(145deg, #1a1e2b 0%, #262d3e 100%);
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Segoe UI', 'Roboto', system-ui, sans-serif;
-      padding: 1.5rem;
-      margin: 0;
-    }
-
-    .card {
-      background: rgba(20, 25, 35, 0.85);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-radius: 3rem 1.5rem 3rem 1.5rem;
-      box-shadow: 0 30px 50px -15px rgba(0, 0, 0, 0.5), 
-                  0 10px 20px -5px rgba(0, 0, 0, 0.3),
-                  inset 0 1px 0 #ffffff10;
-      padding: 3rem 3.5rem;
-      max-width: 850px;
-      width: 100%;
-      text-align: center;
-      border: 1px solid #3a4458;
-      transition: all 0.2s ease;
-    }
-
-    h1 {
-      font-weight: 400;
-      font-size: 2.3rem;
-      letter-spacing: 2px;
-      color: #e3d9cc;
-      margin-bottom: 2.2rem;
-      border-bottom: 2px dashed #4e5a70;
-      padding-bottom: 1.2rem;
-      display: inline-block;
-      text-shadow: 0 2px 5px #00000030;
-    }
-
-    .click-area {
-      margin: 1rem 0 2.2rem 0;
-    }
-
-    .click-word {
-      display: inline-block;
-      font-size: 6.5rem;
-      font-weight: 750;
-      line-height: 1.2;
-      background: #2f3a4b;
-      padding: 0.7rem 2.5rem 1rem 2.5rem;
-      border-radius: 140px 50px 140px 50px;
-      color: #f2e3d5;
-      box-shadow: 0 22px 30px -12px #0b0f16, 
-                  0 6px 0 0 #1a212b,
-                  inset 0 -3px 0 #5a6a80;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.1s cubic-bezier(0.2, 0.9, 0.4, 1);
-      border: 2px solid #5e6f88;
-      text-shadow: 3px 3px 0 #1e2530;
-      transform: translateY(0);
-    }
-
-    .click-word:hover {
-      background: #3f4c60;
-      box-shadow: 0 18px 28px -10px #05080c, 0 5px 0 0 #151c26, inset 0 -2px 0 #7c8da3;
-      transform: scale(1.01) translateY(-2px);
-      color: #fff3e6;
-      border-color: #7c8da3;
-    }
-
-    .click-word:active {
-      transform: translateY(4px);
-      box-shadow: 0 10px 16px -8px #000000, 0 2px 0 0 #121822, inset 0 2px 6px #364153;
-      background: #364153;
-      transition: all 0.03s;
-    }
-
-    .counter-panel {
-      background: #1b222dcc;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-radius: 70px 25px 70px 25px;
-      padding: 1.8rem 1.2rem;
-      margin: 2rem 0 1.8rem;
-      border: 1px solid #414f64;
-      box-shadow: inset 0 0 0 1px #2f3a4a, 0 15px 20px -15px #03060a;
-    }
-
-    .counter-label {
-      font-size: 1.2rem;
-      text-transform: uppercase;
-      letter-spacing: 8px;
-      font-weight: 300;
-      color: #b1bfd0;
-      margin-bottom: 0.8rem;
-    }
-
-    .counter-value {
-      font-size: 5.8rem;
-      font-weight: 800;
-      line-height: 1.2;
-      color: #f0e3d5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 5px;
-      font-variant-numeric: tabular-nums;
-      text-shadow: 0 4px 12px #00000060;
-      background: #0f141e60;
-      border-radius: 60px;
-      padding: 0.2rem 0.8rem;
-      margin: 0 auto;
-      max-width: 500px;
-      border: 1px dashed #697b94;
-    }
-
-    .counter-value span {
-      background: #1a2330e0;
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      padding: 0.1rem 1rem;
-      border-radius: 60px;
-      box-shadow: inset 0 1px 5px #3a4a5e, 0 8px 12px -10px #020304;
-    }
-
-    .progress-ring {
-      margin: 1.5rem 0 1.2rem;
-      width: 100%;
-      height: 18px;
-      background: #1e2532;
-      border-radius: 40px;
-      box-shadow: inset 0 3px 8px #080c12;
-      overflow: hidden;
-      border: 1px solid #384456;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #c99e6e, #e6bc92, #f5d7b3);
-      border-radius: 40px;
-      box-shadow: 0 0 12px #dbb088;
-      transition: width 0.2s ease-out;
-    }
-
-    /* блок ввода значения */
-    .set-value-section {
-      margin: 2.5rem 0 1.8rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 15px;
-      flex-wrap: wrap;
-      background: #1a233280;
-      padding: 1.2rem 1.8rem;
-      border-radius: 50px;
-      backdrop-filter: blur(5px);
-      border: 1px solid #415065;
-    }
-
-    .set-label {
-      color: #cbd6e4;
-      font-size: 1.1rem;
-      letter-spacing: 1px;
-      font-weight: 350;
-    }
-
-    .value-input {
-      background: #0e141e;
-      border: 2px solid #4b5f78;
-      border-radius: 60px;
-      padding: 0.8rem 1.2rem;
-      font-size: 1.5rem;
-      font-weight: 600;
-      width: 200px;
-      text-align: center;
-      color: #f2e3d0;
-      font-variant-numeric: tabular-nums;
-      outline: none;
-      box-shadow: inset 0 3px 10px #020408, 0 2px 0 #2b3648;
-      transition: border 0.15s, box-shadow 0.15s;
-    }
-
-    .value-input:focus {
-      border-color: #c99e6e;
-      box-shadow: inset 0 3px 10px #010101, 0 0 0 3px #b68b5e30;
-    }
-
-    .value-input::placeholder {
-      color: #6f7f94;
-      font-size: 1rem;
-      font-weight: 300;
-    }
-
-    .action-buttons {
-      display: flex;
-      gap: 12px;
-    }
-
-    .btn {
-      background: #28323f;
-      border: none;
-      border-bottom: 3px solid #10171f;
-      padding: 0.7rem 1.8rem;
-      border-radius: 60px;
-      font-size: 1.2rem;
-      font-weight: 550;
-      color: #e3d7c8;
-      cursor: pointer;
-      backdrop-filter: blur(5px);
-      box-shadow: 0 6px 12px -6px #04070b, inset 0 1px 0 #5c7088;
-      transition: all 0.12s;
-      letter-spacing: 1px;
-      border: 1px solid #4f627a;
-    }
-
-    .btn:hover {
-      background: #354759;
-      border-bottom-width: 2px;
-      transform: translateY(1px);
-      box-shadow: 0 8px 14px -8px #020406, inset 0 1px 0 #7f95b0;
-      color: #fff4e9;
-    }
-
-    .btn:active {
-      transform: translateY(4px);
-      border-bottom-width: 1px;
-      box-shadow: inset 0 3px 10px #0f141c;
-      background: #1f2938;
-    }
-
-    .reset-hint {
-      margin-top: 2.2rem;
-      font-size: 1rem;
-      color: #9babc0;
-      opacity: 0.9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 25px;
-      flex-wrap: wrap;
-    }
-
-    .tiny-note {
-      color: #7e8da2;
-      margin-top: 1.2rem;
-      font-size: 0.95rem;
-    }
-
-    /* адаптив */
-    @media (max-width: 600px) {
-      .card {
-        padding: 2rem 1.5rem;
-      }
-      .click-word {
-        font-size: 4.2rem;
-        padding: 0.5rem 1.5rem;
-      }
-      .counter-value {
-        font-size: 3.8rem;
-      }
-      h1 {
-        font-size: 1.8rem;
-      }
-      .value-input {
-        width: 160px;
-        font-size: 1.3rem;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .set-value-section {
-        flex-direction: column;
-      }
-      .action-buttons {
-        width: 100%;
-        justify-content: center;
-      }
-    }
-
-    /* Число при максимальном значении */
-    .max-glow span {
-      color: #f5cba0 !important;
-      text-shadow: 0 0 15px #dba56b;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Редактор карт v3.3 - Сохранение свойств</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #1a1a2e; color: #eee; overflow: hidden; height: 100vh; user-select: none; }
+        #app { display: flex; flex-direction: column; height: 100vh; }
+        #toolbar { background: #16213e; padding: 8px 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; border-bottom: 2px solid #e94560; z-index: 10; min-height: 44px; }
+        #toolbar button { padding: 7px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: bold; background: #0f3460; color: white; transition: 0.2s; white-space: nowrap; }
+        #toolbar button:hover { background: #1a1a5e; }
+        #toolbar button.active { background: #e94560; }
+        #toolbar button.mode-btn.master { background: #c0392b; }
+        #toolbar button.mode-btn.player { background: #27ae60; }
+        #toolbar button.apply-btn { background: #27ae60; }
+        #toolbar button.apply-btn:hover { background: #2ecc71; }
+        #toolbar .separator { width: 2px; height: 25px; background: #444; margin: 0 4px; }
+        #map-container { flex: 1; position: relative; overflow: hidden; background: #111; }
+        canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        #status-bar { background: #16213e; padding: 6px 12px; display: flex; align-items: center; gap: 10px; border-top: 2px solid #e94560; font-size: 12px; min-height: 36px; flex-wrap: wrap; }
+        #status-bar input[type="text"] { padding: 4px 8px; border-radius: 4px; border: 1px solid #444; background: #1a1a3e; color: white; font-size: 12px; width: 120px; }
+        #status-bar input[type="color"] { width: 30px; height: 25px; padding: 0; cursor: pointer; border: 1px solid #444; border-radius: 3px; }
+        #status-bar input[type="range"] { width: 100px; cursor: pointer; }
+        #status-bar button { padding: 4px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; background: #0f3460; color: white; }
+        .hint { margin-left: auto; color: #888; font-size: 11px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: #16213e; padding: 20px; border-radius: 10px; border: 2px solid #e94560; min-width: 400px; max-height: 80vh; overflow-y: auto; text-align: center; }
+        .modal-content h3 { margin-bottom: 15px; color: #e94560; }
+        .modal-content input[type="text"], .modal-content input[type="number"] { padding: 8px 12px; border-radius: 5px; border: 1px solid #444; background: #1a1a3e; color: white; font-size: 14px; width: 150px; text-align: center; margin: 5px; }
+        .modal-content label { display: block; margin: 10px 0 5px; color: #aaa; }
+        .modal-content button { margin: 5px; padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: bold; background: #e94560; color: white; }
+        .modal-content button.cancel { background: #444; }
+        .modal-content .checkbox-label { display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
+        .modal-content .checkbox-label input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+        .token-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
+        .token-card { background: #0f3460; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; min-width: 80px; border: 2px solid transparent; position: relative; }
+        .token-card:hover { border-color: #e94560; }
+        .token-card.active-token { border-color: #ffff00 !important; background: #1a3a6e; }
+        .token-card .vision-icon { position: absolute; top: 3px; right: 3px; font-size: 10px; }
+        .token-card .token-icon { width: 35px; height: 35px; border-radius: 50%; margin: 0 auto 5px; border: 2px solid white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 16px; color: #000; }
+        .token-card .token-name { font-size: 11px; color: #ccc; }
+        input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; background: #0f3460; border-radius: 3px; outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; background: #e94560; border-radius: 50%; cursor: pointer; border: 2px solid white; }
+    </style>
 </head>
 <body>
-<div class="card">
-  <h1>🌀 НЕ УМЕЮ · до 1 000 000 🌀</h1>
-  
-  <div class="click-area">
-    <div class="click-word" id="clickWord" tabindex="0" role="button" aria-label="Нажимайте, счётчик растёт до миллиона и сбрасывается">Не умею</div>
-  </div>
-
-  <div class="counter-panel">
-    <div class="counter-label">текущий счёт</div>
-    <div class="counter-value" id="counterValueContainer">
-      <span id="counterDisplay">0</span>
+    <div id="app">
+        <div id="toolbar">
+            <button id="btnMaster" class="mode-btn master active" onclick="setMode('master')">👑 Мастер</button>
+            <button id="btnPlayer" class="mode-btn player" onclick="setMode('player')">🎲 Игрок</button>
+            <span class="separator"></span>
+            <button id="btnSelect" class="active" onclick="setTool('select')">🖱 Выбор</button>
+            <button id="btnRect" onclick="setTool('rect')">▬ Прямоугольник</button>
+            <button id="btnCircle" onclick="setTool('circle')">○ Круг</button>
+            <button id="btnPolygon" onclick="openPolygonModal()">⬠ Полигон</button>
+            <button id="btnPassage" onclick="setTool('passage')">↔ Проход</button>
+            <button id="btnText" onclick="setTool('text')">📝 Текст</button>
+            <span class="separator"></span>
+            <label style="font-size:11px;">📐 Сетка:</label>
+            <input type="range" id="globalGridSize" min="0" max="100" value="25">
+            <span id="globalGridValue" style="font-size:11px;">25px</span>
+            <span class="separator"></span>
+            <button onclick="resetFogOfWar()" title="Сбросить весь туман войны" style="background:#8e44ad;">🌫 Сбросить туман</button>
+            <span class="separator"></span>
+            <button onclick="exportMap()">💾 Экспорт</button>
+            <button onclick="importMap()">📥 Импорт</button>
+            <span id="playerControls" style="display:none;">
+                <span class="separator"></span>
+                <button onclick="openTokensModal()" style="background:#e94560;">🎭 Токены</button>
+                <label style="font-size:11px;">🔦 Обзор:</label>
+                <input type="range" id="visionRange" min="50" max="500" value="150">
+                <span id="visionValue" style="font-size:11px;">150</span>
+            </span>
+        </div>
+        <div id="map-container"><canvas id="mainCanvas"></canvas></div>
+        <div id="status-bar">
+            <span>Выбрано: <strong id="selectedInfo">ничего</strong></span>
+            <label>Название: <input type="text" id="propName" disabled placeholder="Имя объекта"></label>
+            <label>Цвет: <input type="color" id="propColor" disabled value="#4a90d9"></label>
+            <!-- КНОПКА ПРИМЕНИТЬ -->
+            <button onclick="applyProperties()" id="btnApply" disabled class="apply-btn">✅ Применить</button>
+            <span id="roomControls" style="display:none;">
+                <label>Прозрачность названия: <input type="range" id="propNameOpacity" min="0" max="100" value="100"></label>
+                <span id="nameOpacityValue">100%</span>
+            </span>
+            <span id="passageControls" style="display:none;">
+                <label>Толщина: <input type="range" id="propThickness" min="2" max="20" value="3"></label>
+            </span>
+            <button onclick="deleteSelected()" id="btnDelete" disabled>🗑 Удалить</button>
+            <button onclick="addPassagePoint()" id="btnAddPoint" style="display:none;">➕ Точка</button>
+            <span class="hint">ПРОБЕЛ+ЛКМ = двигать карту | Выбор = перетаскивать | Enter = применить</span>
+        </div>
     </div>
-  </div>
 
-  <!-- прогресс-бар до 1 000 000 -->
-  <div class="progress-ring">
-    <div class="progress-fill" id="progressFill" style="width: 0%;"></div>
-  </div>
-
-  <!-- блок ввода произвольного значения -->
-  <div class="set-value-section">
-    <span class="set-label">🎯 установить</span>
-    <input type="number" id="valueInput" class="value-input" placeholder="0 … 1 000 000" min="0" max="1000000" step="1" value="0">
-    <div class="action-buttons">
-      <button class="btn" id="setBtn">✔ задать</button>
-      <button class="btn" id="resetBtn">↻ сброс</button>
+    <div id="polygonModal" class="modal">
+        <div class="modal-content"><h3>Создание многоугольника</h3><label>Количество углов (3-12):</label><input type="number" id="polygonSides" min="3" max="12" value="6"><br><button onclick="createPolygon()">Создать</button><button class="cancel" onclick="closePolygonModal()">Отмена</button></div>
     </div>
-  </div>
-
-  <div class="reset-hint">
-    <span>💡 клик по «Не умею» +1 · при 1 000 000 → 0</span>
-  </div>
-  <div class="tiny-note">
-    можно вписать число от 0 до 1 000 000 · прогресс и счётчик обновятся
-  </div>
-</div>
+    
+    <div id="tokensModal" class="modal">
+        <div class="modal-content">
+            <h3>🎭 Управление токенами</h3>
+            <div class="token-list" id="tokenList"></div>
+            <button onclick="addNewToken()" style="background:#27ae60;">➕ Создать токен</button>
+            <div id="tokenEditor" style="display:none; margin-top:15px; padding:15px; background:#0a0a2e; border-radius:8px;">
+                <h4 style="color:#e94560;">Редактирование токена</h4>
+                <label>Имя:</label><input type="text" id="editTokenName">
+                <label>Буква:</label><input type="text" id="editTokenLetter" maxlength="2" style="width:60px;">
+                <label>Цвет:</label><input type="color" id="editTokenColor">
+                <label>Размер: <span id="editTokenSizeVal">24</span></label>
+                <input type="range" id="editTokenSize" min="12" max="60" value="24">
+                <label class="checkbox-label" style="margin-top:10px;"><input type="checkbox" id="editTokenVision"><span>🔦 Развеивать туман войны</span></label>
+                <br>
+                <button onclick="saveTokenChanges()">💾 Сохранить</button>
+                <button onclick="deleteCurrentToken()" class="cancel" style="background:#c0392b;">🗑 Удалить</button>
+                <button onclick="resetTokenPos()" class="cancel" style="background:#e67e22;">📍 В центр</button>
+            </div>
+            <br>
+            <button class="cancel" onclick="closeTokensModal()">Закрыть</button>
+        </div>
+    </div>
 
 <script>
-  (function() {
-    "use strict";
+// ==================== ПЕРЕМЕННЫЕ ====================
+const canvas = document.getElementById('mainCanvas');
+const ctx = canvas.getContext('2d');
+const container = document.getElementById('map-container');
 
-    // ----- элементы -----
-    const clickWordEl = document.getElementById('clickWord');
-    const counterDisplaySpan = document.getElementById('counterDisplay');
-    const progressFillDiv = document.getElementById('progressFill');
-    const counterValueContainer = document.getElementById('counterValueContainer');
+let mode = 'master';
+let tool = 'select';
+let rooms = [];
+let texts = [];
+let passages = [];
+let selectedId = null;
+let globalGridSize = 25;
+let tokens = [];
+let activeTokenId = null;
+let editingTokenId = null;
+let playerNotes = [];
+let exploredAreas = [];
+let playerVisionRadius = 150;
+let camera = { x: 0, y: 0, zoom: 1 };
+
+// Состояния
+let spacePressed = false;
+let isPanning = false;
+let panStartMouse = { x: 0, y: 0 };
+let panStartCamera = { x: 0, y: 0 };
+let isDrawing = false;
+let drawStart = { x: 0, y: 0 };
+let mouseWorld = { x: 0, y: 0 };
+
+// Перетаскивание
+let isDragging = false;
+let dragTarget = null;
+let dragStartWorld = { x: 0, y: 0 };
+let dragObjStart = { x: 0, y: 0 };
+
+let passageFirstRoom = null;
+let passageFirstPoint = null;
+let polygonSides = 6;
+let isCreatingPolygon = false;
+let polygonCenter = null;
+let polygonRadius = 0;
+
+// ==================== ИНИЦИАЛИЗАЦИЯ ====================
+function init() {
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
     
-    const valueInput = document.getElementById('valueInput');
-    const setBtn = document.getElementById('setBtn');
-    const resetBtn = document.getElementById('resetBtn');
-
-    // ----- константы -----
-    const MAX_COUNT = 1000000;        // 1 000 000
-    const MIN_COUNT = 0;
-
-    // ----- состояние -----
-    let counter = 0;   // текущее значение
-
-    // ----- утилиты -----
-    function clamp(value, min, max) {
-      return Math.min(max, Math.max(min, value));
-    }
-
-    // форматирование больших чисел (с разделителями тысяч)
-    function formatNumber(num) {
-      return num.toLocaleString('ru-RU');
-    }
-
-    // обновление отображения (число + прогресс)
-    function updateUI() {
-      // обновляем текст с форматированием
-      counterDisplaySpan.textContent = formatNumber(counter);
-      
-      // прогресс-бар (проценты)
-      const percent = (counter / MAX_COUNT) * 100;
-      progressFillDiv.style.width = percent + '%';
-
-      // визуальный эффект, когда значение максимальное
-      if (counter === MAX_COUNT) {
-        counterValueContainer.classList.add('max-glow');
-      } else {
-        counterValueContainer.classList.remove('max-glow');
-      }
-
-      // обновляем поле ввода, чтобы оно отражало текущее значение (не обязательно, но удобно)
-      // синхронизируем только если поле не в фокусе, чтобы не мешать вводу
-      if (document.activeElement !== valueInput) {
-        valueInput.value = counter;
-      }
-    }
-
-    // установка нового значения с проверкой границ
-    function setCounter(newValue) {
-      // приводим к целому
-      let intValue = Math.floor(Number(newValue));
-      if (isNaN(intValue)) intValue = 0;
-      
-      intValue = clamp(intValue, MIN_COUNT, MAX_COUNT);
-      
-      if (counter !== intValue) {
-        counter = intValue;
-        updateUI();
-      } else {
-        // если значение не изменилось, всё равно обновим UI (на случай рассинхрона)
-        updateUI();
-      }
-    }
-
-    // ----- обработчики -----
-
-    // клик по слову "Не умею"
-    function handleClickOnWord() {
-      let newCounter = counter + 1;
-      
-      // если превысили максимум — сбрасываем в 0
-      if (newCounter > MAX_COUNT) {
-        newCounter = 0;
-      }
-      
-      counter = newCounter;
-      updateUI();
-
-      // тактильная анимация кнопки
-      clickWordEl.style.transform = 'scale(0.97) translateY(3px)';
-      setTimeout(() => {
-        clickWordEl.style.transform = '';
-      }, 70);
-    }
-
-    // сброс в 0 (через кнопку сброса)
-    function resetToZero() {
-      setCounter(0);
-      // синхронизируем поле ввода с 0
-      valueInput.value = 0;
-      
-      // анимация кнопки
-      resetBtn.style.transform = 'scale(0.96)';
-      setTimeout(() => resetBtn.style.transform = '', 100);
-    }
-
-    // установка значения из input
-    function setFromInput() {
-      const rawValue = valueInput.value.trim();
-      let parsed = parseInt(rawValue, 10);
-      
-      if (isNaN(parsed)) {
-        parsed = 0;
-      }
-      
-      // ограничение
-      parsed = clamp(parsed, MIN_COUNT, MAX_COUNT);
-      
-      setCounter(parsed);
-      // обновим поле ввода на случай, если ввели что-то вне диапазона
-      valueInput.value = parsed;
-      
-      // анимация кнопки "задать"
-      setBtn.style.transform = 'scale(0.96)';
-      setTimeout(() => setBtn.style.transform = '', 100);
-    }
-
-    // обработка ввода с клавиатуры: Enter в поле ввода — установить
-    function handleInputKeydown(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        setFromInput();
-      }
-    }
-
-    // при потере фокуса — автоматически корректируем значение в поле, если оно некорректное
-    function handleInputBlur() {
-      let raw = valueInput.value.trim();
-      let num = parseInt(raw, 10);
-      if (isNaN(num)) num = counter; // если пусто, возвращаем текущее
-      num = clamp(num, MIN_COUNT, MAX_COUNT);
-      valueInput.value = num;
-      // не меняем счётчик автоматически при блюре — только если пользователь нажмёт "задать"
-      // но синхронизируем отображение поля
-    }
-
-    // клавиатурная доступность для слова
-    function handleWordKeydown(e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        handleClickOnWord();
-      }
-    }
-
-    // ----- привязка событий -----
-    clickWordEl.addEventListener('click', handleClickOnWord);
-    clickWordEl.addEventListener('keydown', handleWordKeydown);
+    canvas.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
     
-    resetBtn.addEventListener('click', resetToZero);
-    setBtn.addEventListener('click', setFromInput);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
     
-    valueInput.addEventListener('keydown', handleInputKeydown);
-    valueInput.addEventListener('blur', handleInputBlur);
-    
-    // дополнительно: при фокусе на слове показываем обводку
-    clickWordEl.addEventListener('focus', () => {
-      clickWordEl.style.outline = '3px solid #b9946a';
-    });
-    clickWordEl.addEventListener('blur', () => {
-      clickWordEl.style.outline = '';
-    });
-
-    // предотвращаем случайный submit формы (если бы была)
-    // и пробел на кнопках
-    [setBtn, resetBtn].forEach(btn => {
-      btn.addEventListener('keydown', (e) => {
-        if (e.key === ' ' || e.key === 'Space') {
-          e.preventDefault();
-        }
-      });
-    });
-
-    // инициализация UI
-    // установим атрибуты для доступности
-    clickWordEl.setAttribute('aria-label', 'Не умею. Нажмите, чтобы увеличить счётчик. После 1 000 000 сбрасывается в 0.');
-    
-    // начальное значение 0, прогресс 0
-    counter = 0;
-    valueInput.value = 0;
+    setupSliders();
+    setupTokenModal();
+    createDemoData();
     updateUI();
+    updatePropertyPanel();
+    gameLoop();
+    console.log('✅ v3.3 - Кнопка Применить для сохранения свойств');
+}
 
-    // синхронизируем input при изменении через клик (уже сделано в updateUI, но только если не в фокусе)
-    // добавим также слушатель на input для моментального ограничения вводимых символов (только цифры)
-    valueInput.addEventListener('input', function() {
-      // разрешаем только цифры, минус убираем
-      this.value = this.value.replace(/[^\d]/g, '');
-      if (this.value === '') this.value = '0';
-      let num = parseInt(this.value, 10);
-      if (num > MAX_COUNT) {
-        this.value = MAX_COUNT;
-      }
+function setupSliders() {
+    document.getElementById('globalGridSize').oninput = function(){globalGridSize=parseInt(this.value);document.getElementById('globalGridValue').textContent=globalGridSize+'px';};
+    document.getElementById('visionRange').oninput = function(){playerVisionRadius=parseInt(this.value);document.getElementById('visionValue').textContent=playerVisionRadius;};
+    document.getElementById('propNameOpacity').oninput = function(){
+        const r=getSelectedObject();
+        if(r&&r.type){
+            r.nameOpacity=parseInt(this.value)/100;
+            document.getElementById('nameOpacityValue').textContent=this.value+'%';
+        }
+    };
+    document.getElementById('propThickness').oninput = function(){
+        const p=getSelectedObject();
+        if(p&&p.thickness!==undefined)p.thickness=parseInt(this.value);
+    };
+    document.querySelectorAll('input').forEach(i=>{i.addEventListener('mousedown',e=>e.stopPropagation());});
+}
+
+function setupTokenModal() {
+    document.getElementById('editTokenSize').oninput = function(){document.getElementById('editTokenSizeVal').textContent=this.value;};
+}
+
+function resizeCanvas() { canvas.width = container.clientWidth; canvas.height = container.clientHeight; }
+
+function createDemoData() {
+    rooms.push({id:'room_1',type:'rect',x:150,y:150,w:250,h:200,radius:0,points:[],name:'Главный зал',color:'#4a90d9',connectionPoints:[],nameOpacity:1});
+    rooms.push({id:'room_2',type:'circle',x:550,y:120,w:220,h:220,radius:110,points:[],name:'Круглая башня',color:'#50c878',connectionPoints:[],nameOpacity:1});
+    rooms.push({id:'room_3',type:'rect',x:350,y:420,w:200,h:150,radius:0,points:[],name:'Кладовая',color:'#f0a500',connectionPoints:[],nameOpacity:1});
+    rooms.forEach(r=>addConnectionPoints(r));
+    passages.push({id:'pass_1',room1Id:'room_1',room2Id:'room_2',points:[{x:400,y:250},{x:480,y:200},{x:550,y:230}],color:'#888888',thickness:4});
+    tokens.push({id:'token_1',x:275,y:250,name:'Герой',letter:'Г',color:'#00ff88',size:24,hasVision:true});
+    tokens.push({id:'token_2',x:660,y:230,name:'Спутник',letter:'С',color:'#ff8800',size:20,hasVision:false});
+    activeTokenId='token_1';
+}
+
+// ==================== ПРИМЕНИТЬ СВОЙСТВА ====================
+function applyProperties() {
+    const sel = getSelectedObject();
+    if (!sel) return;
+    
+    // Сохраняем имя
+    const newName = document.getElementById('propName').value.trim();
+    if (newName) {
+        sel.name = newName;
+    }
+    
+    // Сохраняем цвет
+    sel.color = document.getElementById('propColor').value;
+    
+    // Сохраняем прозрачность (для комнат)
+    if (sel.type && (sel.type==='rect' || sel.type==='circle' || sel.type==='polygon')) {
+        sel.nameOpacity = parseInt(document.getElementById('propNameOpacity').value) / 100;
+    }
+    
+    // Сохраняем толщину (для проходов)
+    if (sel.points && sel.thickness !== undefined) {
+        sel.thickness = parseInt(document.getElementById('propThickness').value);
+    }
+    
+    // Обновляем отображение
+    updatePropertyPanel();
+    
+    // Визуальная обратная связь
+    const btn = document.getElementById('btnApply');
+    btn.textContent = '✅ Сохранено!';
+    btn.style.background = '#2ecc71';
+    setTimeout(() => {
+        btn.textContent = '✅ Применить';
+        btn.style.background = '#27ae60';
+    }, 1000);
+    
+    console.log('💾 Свойства сохранены:', sel.name, sel.color);
+}
+
+// ==================== СБРОС ТУМАНА ====================
+function resetFogOfWar() {
+    if (confirm('Сбросить весь туман войны? Вся карта снова станет скрытой.')) {
+        exploredAreas = [];
+        console.log('🌫 Туман войны сброшен!');
+        alert('✅ Туман войны полностью сброшен!');
+    }
+}
+
+// ==================== ТОКЕНЫ (МОДАЛКА) ====================
+function openTokensModal(){document.getElementById('tokensModal').classList.add('show');editingTokenId=null;document.getElementById('tokenEditor').style.display='none';renderTokenList();}
+function closeTokensModal(){document.getElementById('tokensModal').classList.remove('show');}
+function renderTokenList(){
+    const list=document.getElementById('tokenList');list.innerHTML='';
+    tokens.forEach(t=>{
+        const card=document.createElement('div');card.className='token-card';
+        if(t.id===activeTokenId)card.classList.add('active-token');
+        const visionIcon=t.hasVision?'🔦':'';
+        card.innerHTML=`<div class="vision-icon">${visionIcon}</div><div class="token-icon" style="background:${t.color};">${t.letter}</div><div class="token-name">${t.name}</div><div style="font-size:10px;color:#888;">${t.hasVision?'🔦 Обзор':'Без обзора'}</div>`;
+        card.onclick=function(){editingTokenId=t.id;document.getElementById('tokenEditor').style.display='block';document.getElementById('editTokenName').value=t.name;document.getElementById('editTokenLetter').value=t.letter;document.getElementById('editTokenColor').value=t.color;document.getElementById('editTokenSize').value=t.size;document.getElementById('editTokenSizeVal').textContent=t.size;document.getElementById('editTokenVision').checked=t.hasVision;renderTokenList();};
+        card.ondblclick=function(){activeTokenId=t.id;renderTokenList();console.log('Активный токен:',t.name,'Обзор:',t.hasVision);};
+        list.appendChild(card);
     });
+}
+function addNewToken(){const t={id:'token_'+Date.now(),x:400,y:300,name:'Токен '+(tokens.length+1),letter:'Т',color:'#ff4444',size:24,hasVision:false};tokens.push(t);editingTokenId=t.id;document.getElementById('tokenEditor').style.display='block';document.getElementById('editTokenName').value=t.name;document.getElementById('editTokenLetter').value=t.letter;document.getElementById('editTokenColor').value=t.color;document.getElementById('editTokenSize').value=t.size;document.getElementById('editTokenSizeVal').textContent=t.size;document.getElementById('editTokenVision').checked=t.hasVision;renderTokenList();}
+function saveTokenChanges(){if(!editingTokenId)return;const t=tokens.find(x=>x.id===editingTokenId);if(!t)return;t.name=document.getElementById('editTokenName').value||'Без имени';t.letter=document.getElementById('editTokenLetter').value||'?';t.color=document.getElementById('editTokenColor').value;t.size=parseInt(document.getElementById('editTokenSize').value);t.hasVision=document.getElementById('editTokenVision').checked;renderTokenList();console.log('💾 Токен сохранён:',t.name,'Обзор:',t.hasVision);}
+function deleteCurrentToken(){if(!editingTokenId||tokens.length<=1){alert('Нельзя удалить последний токен!');return;}tokens=tokens.filter(x=>x.id!==editingTokenId);if(activeTokenId===editingTokenId)activeTokenId=tokens[0].id;editingTokenId=null;document.getElementById('tokenEditor').style.display='none';renderTokenList();}
+function resetTokenPos(){if(!editingTokenId)return;const t=tokens.find(x=>x.id===editingTokenId);if(!t)return;t.x=400;t.y=300;}
 
-    // чтобы стрелки вверх/вниз не уходили за пределы
-    valueInput.addEventListener('change', function() {
-      let num = parseInt(this.value, 10);
-      if (isNaN(num)) num = 0;
-      num = clamp(num, MIN_COUNT, MAX_COUNT);
-      this.value = num;
-    });
+// ==================== КООРДИНАТЫ ====================
+function screenToWorld(sx,sy){return{x:(sx-camera.x)/camera.zoom,y:(sy-camera.y)/camera.zoom};}
+function getMousePos(e){const r=canvas.getBoundingClientRect();return screenToWorld(e.clientX-r.left,e.clientY-r.top);}
 
-    // дополнительная фича: клик по прогресс-бару не нужен, но можно добавить сброс по двойному клику (бонус)
-    // не обязательно, но пусть будет как скрытая возможность
-    progressFillDiv.addEventListener('dblclick', () => {
-      resetToZero();
-    });
+// ==================== ГЕОМЕТРИЯ ====================
+function getRoomCenter(r){if(r.type==='rect')return{x:r.x+r.w/2,y:r.y+r.h/2};if(r.type==='circle')return{x:r.x+r.radius,y:r.y+r.radius};if(r.type==='polygon'&&r.points.length>=3)return{x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length};return{x:r.x,y:r.y};}
+function pointInPolygon(px,py,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)inside=!inside;}return inside;}
+function pointInRoom(r,px,py){if(r.type==='rect')return px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h;if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius;return Math.sqrt((px-cx)**2+(py-cy)**2)<=r.radius;}if(r.type==='polygon'&&r.points.length>=3)return pointInPolygon(px,py,r.points);return false;}
+function getClosestPointOnRoom(r,tx,ty){if(r.type==='rect')return{x:Math.max(r.x,Math.min(tx,r.x+r.w)),y:Math.max(r.y,Math.min(ty,r.y+r.h))};if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius,dx=tx-cx,dy=ty-cy,dist=Math.sqrt(dx*dx+dy*dy);if(dist===0)return{x:cx,y:cy};return{x:cx+(dx/dist)*r.radius,y:cy+(dy/dist)*r.radius};}if(r.type==='polygon'&&r.points.length>=3){let closest=r.points[0],minDist=Infinity;r.points.forEach(p=>{const d=Math.sqrt((p.x-tx)**2+(p.y-ty)**2);if(d<minDist){minDist=d;closest=p;}});return{x:closest.x,y:closest.y};}return{x:r.x,y:r.y};}
+function generatePolygonPoints(cx,cy,radius,sides){const pts=[],sa=-Math.PI/2;for(let i=0;i<sides;i++){const a=sa+(i*2*Math.PI/sides);pts.push({x:cx+radius*Math.cos(a),y:cy+radius*Math.sin(a)});}return pts;}
 
-  })();
+// ==================== ПОПАДАНИЯ ====================
+function hitTest(wx,wy){
+    for(let i=tokens.length-1;i>=0;i--){const t=tokens[i];const dist=Math.sqrt((wx-t.x)**2+(wy-t.y)**2);if(dist<=t.size/2+10)return{type:'token',obj:t};}
+    for(let i=texts.length-1;i>=0;i--){const t=texts[i];if(wx>=t.x-5&&wx<=t.x+ctx.measureText(t.text).width+5&&wy>=t.y-20&&wy<=t.y+5)return{type:'text',obj:t};}
+    for(let i=passages.length-1;i>=0;i--){for(const p of passages[i].points){if(Math.sqrt((wx-p.x)**2+(wy-p.y)**2)<8)return{type:'passage-point',obj:passages[i],pointIndex:passages[i].points.indexOf(p)};}}
+    for(let i=passages.length-1;i>=0;i--){const p=passages[i];for(let j=0;j<p.points.length-1;j++){if(distToSegment(wx,wy,p.points[j].x,p.points[j].y,p.points[j+1].x,p.points[j+1].y)<12)return{type:'passage',obj:p};}}
+    for(let i=rooms.length-1;i>=0;i--){if(pointInRoom(rooms[i],wx,wy))return{type:'room',obj:rooms[i]};}
+    for(let i=playerNotes.length-1;i>=0;i--){const n=playerNotes[i];if(wx>=n.x-5&&wx<=n.x+ctx.measureText(n.text).width+5&&wy>=n.y-15&&wy<=n.y+5)return{type:'note',obj:n};}
+    return null;
+}
+function distToSegment(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,ls=dx*dx+dy*dy;if(ls===0)return Math.sqrt((px-x1)**2+(py-y1)**2);let t=((px-x1)*dx+(py-y1)*dy)/ls;t=Math.max(0,Math.min(1,t));return Math.sqrt((px-(x1+t*dx))**2+(py-(y1+t*dy))**2);}
+
+// ==================== ОБРАБОТЧИКИ МЫШИ ====================
+function onMouseDown(e){
+    if(e.target!==canvas)return;
+    if(e.button===2){if(mode==='player'){const w=getMousePos(e);const text=prompt('Заметка:');if(text)playerNotes.push({id:'note_'+Date.now(),x:w.x,y:w.y,text:text.trim()});}return;}
+    if(e.button!==0)return;
+    const w=getMousePos(e);
+    if(spacePressed){startPanning(e);return;}
+    const hit=hitTest(w.x,w.y);
+    if(mode==='player'){if(hit&&hit.type==='token'){startDragging(hit,w);return;}return;}
+    if(tool==='select'){if(hit){selectedId=hit.obj.id;updatePropertyPanel();startDragging(hit,w);}else{selectedId=null;updatePropertyPanel();}}
+    else if(tool==='rect'||tool==='circle'){isDrawing=true;drawStart={x:w.x,y:w.y};}
+    else if(tool==='polygon'&&isCreatingPolygon){polygonCenter={x:w.x,y:w.y};polygonRadius=0;isDrawing=true;drawStart={x:w.x,y:w.y};}
+    else if(tool==='passage'){if(hit&&hit.type==='room'){if(!passageFirstRoom){passageFirstRoom=hit.obj;passageFirstPoint=getClosestPointOnRoom(hit.obj,w.x,w.y);alert('Первая комната выбрана! Кликните на вторую.');}else if(hit.obj.id!==passageFirstRoom.id){const p2=getClosestPointOnRoom(hit.obj,passageFirstPoint.x,passageFirstPoint.y);passages.push({id:'pass_'+Date.now(),room1Id:passageFirstRoom.id,room2Id:hit.obj.id,points:[{x:passageFirstPoint.x,y:passageFirstPoint.y},{x:p2.x,y:p2.y}],color:'#888888',thickness:3});passageFirstRoom=null;passageFirstPoint=null;}}}
+    else if(tool==='text'){const text=prompt('Текст:');if(text)texts.push({id:'text_'+Date.now(),x:w.x,y:w.y,text:text.trim(),color:'#ffffff'});}
+}
+
+function startDragging(hit,w){isDragging=true;dragTarget=hit;dragStartWorld={x:w.x,y:w.y};if(hit.type==='token'){dragObjStart={x:hit.obj.x,y:hit.obj.y};}else if(hit.type==='passage-point'){dragObjStart={x:hit.obj.points[hit.pointIndex].x,y:hit.obj.points[hit.pointIndex].y};}else if(hit.type==='passage'){dragObjStart={x:hit.obj.points[0].x,y:hit.obj.points[0].y};}else if(hit.obj){if(hit.obj.type==='polygon'){dragObjStart={x:hit.obj.points[0].x,y:hit.obj.points[0].y};}else{dragObjStart={x:hit.obj.x||0,y:hit.obj.y||0};}}container.style.cursor='grabbing';}
+
+function onMouseMove(e){
+    const w=getMousePos(e);mouseWorld=w;
+    if(isPanning){camera.x=panStartCamera.x+(e.clientX-panStartMouse.x);camera.y=panStartCamera.y+(e.clientY-panStartMouse.y);return;}
+    if(isDragging&&dragTarget){const dx=w.x-dragStartWorld.x;const dy=w.y-dragStartWorld.y;
+        if(dragTarget.type==='token'){dragTarget.obj.x=dragObjStart.x+dx;dragTarget.obj.y=dragObjStart.y+dy;if(dragTarget.obj.hasVision){exploreArea(dragTarget.obj.x,dragTarget.obj.y,playerVisionRadius);}}
+        else if(dragTarget.type==='passage-point'){dragTarget.obj.points[dragTarget.pointIndex].x=dragObjStart.x+dx;dragTarget.obj.points[dragTarget.pointIndex].y=dragObjStart.y+dy;updatePassageEndpoints(dragTarget.obj);}
+        else if(dragTarget.type==='passage'){for(const pt of dragTarget.obj.points){pt.x=dragObjStart.x+dx+(pt.x-dragTarget.obj.points[0].x);pt.y=dragObjStart.y+dy+(pt.y-dragTarget.obj.points[0].y);}updatePassageEndpoints(dragTarget.obj);}
+        else if(dragTarget.obj&&(dragTarget.obj.type==='rect'||dragTarget.obj.type==='circle')){dragTarget.obj.x=dragObjStart.x+dx;dragTarget.obj.y=dragObjStart.y+dy;addConnectionPoints(dragTarget.obj);updateConnectedPassages(dragTarget.obj);}
+        else if(dragTarget.obj&&dragTarget.obj.type==='polygon'){for(const p of dragTarget.obj.points){p.x=dragObjStart.x+dx+(p.x-dragTarget.obj.points[0].x);p.y=dragObjStart.y+dy+(p.y-dragTarget.obj.points[0].y);}addConnectionPoints(dragTarget.obj);updateConnectedPassages(dragTarget.obj);}
+        else if(dragTarget.obj&&dragTarget.obj.text!==undefined){dragTarget.obj.x=dragObjStart.x+dx;dragTarget.obj.y=dragObjStart.y+dy;}
+    }
+    if(isDrawing&&isCreatingPolygon&&polygonCenter)polygonRadius=Math.sqrt((w.x-polygonCenter.x)**2+(w.y-polygonCenter.y)**2);
+}
+
+function onMouseUp(e){
+    if(e.button!==0)return;
+    if(isDrawing&&mode==='master'){const w=getMousePos(e);
+        if(tool==='rect'){const x=Math.min(drawStart.x,w.x),y=Math.min(drawStart.y,w.y),ww=Math.abs(w.x-drawStart.x),hh=Math.abs(w.y-drawStart.y);if(ww>10&&hh>10){rooms.push({id:'room_'+Date.now(),type:'rect',x,y,w:ww,h:hh,radius:0,points:[],name:'Новая комната',color:'#4a90d9',connectionPoints:[],nameOpacity:1});addConnectionPoints(rooms[rooms.length-1]);}}
+        else if(tool==='circle'){const radius=Math.sqrt((w.x-drawStart.x)**2+(w.y-drawStart.y)**2);if(radius>10){rooms.push({id:'room_'+Date.now(),type:'circle',x:drawStart.x-radius,y:drawStart.y-radius,w:radius*2,h:radius*2,radius,points:[],name:'Круглая комната',color:'#50c878',connectionPoints:[],nameOpacity:1});addConnectionPoints(rooms[rooms.length-1]);}}
+        else if(tool==='polygon'&&isCreatingPolygon&&polygonRadius>15){const pts=generatePolygonPoints(polygonCenter.x,polygonCenter.y,polygonRadius,polygonSides);rooms.push({id:'room_'+Date.now(),type:'polygon',x:polygonCenter.x-polygonRadius,y:polygonCenter.y-polygonRadius,w:polygonRadius*2,h:polygonRadius*2,radius:polygonRadius,points:pts,name:polygonSides+'-угольник',color:'#f0a500',connectionPoints:[],nameOpacity:1});addConnectionPoints(rooms[rooms.length-1]);isCreatingPolygon=false;polygonCenter=null;polygonRadius=0;}
+    }
+    isDrawing=false;isDragging=false;dragTarget=null;stopPanning();
+    container.style.cursor=mode==='player'?'default':(tool==='select'?'default':'crosshair');
+}
+
+// ==================== ПАНОРАМИРОВАНИЕ ====================
+function startPanning(e){isPanning=true;panStartMouse={x:e.clientX,y:e.clientY};panStartCamera={x:camera.x,y:camera.y};container.style.cursor='grabbing';}
+function stopPanning(){isPanning=false;if(!spacePressed)container.style.cursor=mode==='player'?'default':(tool==='select'?'default':'crosshair');}
+function onWheel(e){if(e.target!==canvas)return;e.preventDefault();const oz=camera.zoom;camera.zoom*=e.deltaY<0?1.1:0.9;camera.zoom=Math.max(0.1,Math.min(5,camera.zoom));const r=canvas.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;camera.x=mx-(mx-camera.x)*(camera.zoom/oz);camera.y=my-(my-camera.y)*(camera.zoom/oz);}
+
+function onKeyDown(e){
+    if(document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')){
+        // Enter в поле ввода = применить свойства
+        if(e.code==='Enter'){
+            e.preventDefault();
+            applyProperties();
+            canvas.focus();
+        }
+        return;
+    }
+    if(e.code==='Space'){e.preventDefault();spacePressed=true;container.style.cursor='grab';}
+    if(e.code==='Delete'&&selectedId&&mode==='master')deleteSelected();
+    if(e.code==='Escape'){passageFirstRoom=null;passageFirstPoint=null;isCreatingPolygon=false;stopPanning();}
+    if(mode==='player'&&e.code>='Digit1'&&e.code<='Digit9'){const idx=parseInt(e.code[5])-1;if(idx<tokens.length){activeTokenId=tokens[idx].id;console.log('Активный:',tokens[idx].name,'Обзор:',tokens[idx].hasVision);}}
+}
+function onKeyUp(e){if(e.code==='Space'){spacePressed=false;stopPanning();container.style.cursor=mode==='player'?'default':(tool==='select'?'default':'crosshair');}}
+
+// ==================== ТУМАН ВОЙНЫ ====================
+function exploreArea(x,y,radius){const isNew=!exploredAreas.some(a=>Math.sqrt((a.x-x)**2+(a.y-y)**2)<radius*0.3);if(isNew){exploredAreas.push({x,y,radius});if(exploredAreas.length>1000)exploredAreas.shift();}}
+
+// ==================== ПРОХОДЫ ====================
+function addConnectionPoints(r){if(r.type==='rect')r.connectionPoints=[{x:r.x+r.w/2,y:r.y,id:'cp_t'},{x:r.x+r.w,y:r.y+r.h/2,id:'cp_r'},{x:r.x+r.w/2,y:r.y+r.h,id:'cp_b'},{x:r.x,y:r.y+r.h/2,id:'cp_l'}];else if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius;r.connectionPoints=[{x:cx,y:cy-r.radius,id:'cp_t'},{x:cx+r.radius,y:cy,id:'cp_r'},{x:cx,y:cy+r.radius,id:'cp_b'},{x:cx-r.radius,y:cy,id:'cp_l'}];}else if(r.type==='polygon'&&r.points.length>=3)r.connectionPoints=r.points.map((p,i)=>({x:p.x,y:p.y,id:'cp_'+i}));}
+function updateConnectedPassages(mr){passages.forEach(p=>{if(p.room1Id===mr.id&&p.points.length>0)p.points[0]=getClosestPointOnRoom(mr,p.points[1].x,p.points[1].y);if(p.room2Id===mr.id&&p.points.length>1){const li=p.points.length-1;p.points[li]=getClosestPointOnRoom(mr,p.points[li-1].x,p.points[li-1].y);}});}
+function updatePassageEndpoints(p){if(p.points.length<2)return;const r1=rooms.find(r=>r.id===p.room1Id),r2=rooms.find(r=>r.id===p.room2Id);if(r1)p.points[0]=getClosestPointOnRoom(r1,p.points[1].x,p.points[1].y);if(r2){const li=p.points.length-1;p.points[li]=getClosestPointOnRoom(r2,p.points[li-1].x,p.points[li-1].y);}}
+function addPassagePoint(){const p=getSelectedObject();if(!p||!p.points||p.points.length<2)return;const li=p.points.length-1;p.points.splice(li,0,{x:(p.points[li-1].x+p.points[li].x)/2,y:(p.points[li-1].y+p.points[li].y)/2});}
+
+// ==================== UI ====================
+function setMode(m){
+    mode=m;selectedId=null;passageFirstRoom=null;passageFirstPoint=null;
+    const tools=['btnSelect','btnRect','btnCircle','btnPolygon','btnPassage','btnText'];
+    tools.forEach(id=>document.getElementById(id).style.display=mode==='master'?'':'none');
+    document.getElementById('playerControls').style.display=mode==='player'?'':'none';
+    if(mode==='master')tool='select';
+    updateUI();updatePropertyPanel();
+    container.style.cursor=mode==='player'?'default':'default';
+}
+function setTool(t){if(mode==='player')return;tool=t;passageFirstRoom=null;passageFirstPoint=null;isCreatingPolygon=false;updateUI();updatePropertyPanel();container.style.cursor=t==='select'?'default':'crosshair';}
+function updateUI(){
+    document.querySelectorAll('#toolbar button').forEach(b=>b.classList.remove('active'));
+    document.getElementById('btnMaster').classList.toggle('active',mode==='master');
+    document.getElementById('btnPlayer').classList.toggle('active',mode==='player');
+    if(mode==='master'){
+        document.getElementById('btnSelect').classList.toggle('active',tool==='select');
+        document.getElementById('btnRect').classList.toggle('active',tool==='rect');
+        document.getElementById('btnCircle').classList.toggle('active',tool==='circle');
+        document.getElementById('btnPolygon').classList.toggle('active',tool==='polygon'||isCreatingPolygon);
+        document.getElementById('btnPassage').classList.toggle('active',tool==='passage');
+        document.getElementById('btnText').classList.toggle('active',tool==='text');
+    }
+}
+function openPolygonModal(){if(mode==='player')return;document.getElementById('polygonModal').classList.add('show');}
+function closePolygonModal(){document.getElementById('polygonModal').classList.remove('show');}
+function createPolygon(){const s=parseInt(document.getElementById('polygonSides').value);if(s<3||s>12){alert('3-12 углов');return;}polygonSides=s;closePolygonModal();setTool('polygon');isCreatingPolygon=true;}
+
+function updatePropertyPanel(){
+    const sel=getSelectedObject();
+    document.getElementById('selectedInfo').textContent=sel?sel.name||'Без имени':'ничего';
+    document.getElementById('propName').value=sel?sel.name||'':'';
+    document.getElementById('propColor').value=sel?sel.color||'#4a90d9':'#4a90d9';
+    document.getElementById('propName').disabled=!sel;
+    document.getElementById('propColor').disabled=!sel;
+    document.getElementById('btnDelete').disabled=!sel;
+    document.getElementById('btnApply').disabled=!sel;
+    
+    const isRoom=sel&&sel.type&&(sel.type==='rect'||sel.type==='circle'||sel.type==='polygon');
+    const isPassage=sel&&sel.points&&sel.thickness!==undefined;
+    document.getElementById('roomControls').style.display=isRoom?'':'none';
+    document.getElementById('passageControls').style.display=isPassage?'':'none';
+    document.getElementById('btnAddPoint').style.display=isPassage?'':'none';
+    
+    if(isRoom){
+        document.getElementById('propNameOpacity').value=Math.round((sel.nameOpacity||1)*100);
+        document.getElementById('nameOpacityValue').textContent=Math.round((sel.nameOpacity||1)*100)+'%';
+    }
+    if(isPassage)document.getElementById('propThickness').value=sel.thickness;
+}
+
+function getSelectedObject(){if(!selectedId)return null;return rooms.find(r=>r.id===selectedId)||texts.find(t=>t.id===selectedId)||passages.find(p=>p.id===selectedId)||tokens.find(t=>t.id===selectedId)||null;}
+
+function updateProperties(){
+    // Эта функция больше не используется автоматически
+    // Свойства сохраняются только через applyProperties()
+}
+
+function deleteSelected(){if(!selectedId)return;rooms=rooms.filter(r=>r.id!==selectedId);texts=texts.filter(t=>t.id!==selectedId);passages=passages.filter(p=>p.id!==selectedId);tokens=tokens.filter(t=>t.id!==selectedId);if(tokens.length===0){tokens.push({id:'token_'+Date.now(),x:400,y:300,name:'Игрок',letter:'И',color:'#00ff88',size:24,hasVision:true});activeTokenId=tokens[0].id;}if(activeTokenId===selectedId)activeTokenId=tokens[0]?tokens[0].id:null;selectedId=null;updatePropertyPanel();}
+
+function exportMap(){const data={rooms,texts,passages,tokens,activeTokenId,exploredAreas,version:'3.3',globalGridSize,playerVisionRadius};const json=JSON.stringify(data,null,2);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='map_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);navigator.clipboard.writeText(json).catch(()=>{});alert('✅ Экспортировано!');}
+function importMap(){const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=function(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(ev){try{const data=JSON.parse(ev.target.result);if(data.rooms)rooms=data.rooms;if(data.texts)texts=data.texts;if(data.passages)passages=data.passages;if(data.tokens){tokens=data.tokens;tokens.forEach(t=>{if(t.hasVision===undefined)t.hasVision=false;});}if(data.activeTokenId)activeTokenId=data.activeTokenId;if(data.exploredAreas)exploredAreas=data.exploredAreas;if(data.globalGridSize!==undefined){globalGridSize=data.globalGridSize;document.getElementById('globalGridSize').value=globalGridSize;document.getElementById('globalGridValue').textContent=globalGridSize+'px';}if(data.playerVisionRadius!==undefined){playerVisionRadius=data.playerVisionRadius;document.getElementById('visionRange').value=playerVisionRadius;document.getElementById('visionValue').textContent=playerVisionRadius;}rooms.forEach(r=>{if(r.nameOpacity===undefined)r.nameOpacity=1;});selectedId=null;updatePropertyPanel();alert('✅ Загружено!');}catch(err){alert('❌ Ошибка: '+err.message);}};reader.readAsText(file);};input.click();}
+
+// ==================== ОТРИСОВКА ====================
+function drawRoomGrid(room){const gs=globalGridSize;if(!gs||gs<=0||camera.zoom*gs<8)return;const center=getRoomCenter(room);ctx.save();const range=2000;const sx=Math.floor((center.x-range)/gs)*gs,ex=Math.ceil((center.x+range)/gs)*gs,sy=Math.floor((center.y-range)/gs)*gs,ey=Math.ceil((center.y+range)/gs)*gs;for(let x=sx;x<=ex;x+=gs)drawVLine(room,x,sy,ey,gs);for(let y=sy;y<=ey;y+=gs)drawHLine(room,y,sx,ex,gs);const cs=4/camera.zoom;ctx.strokeStyle='#ff4444';ctx.lineWidth=2.5/camera.zoom;ctx.beginPath();ctx.moveTo(center.x-cs,center.y);ctx.lineTo(center.x+cs,center.y);ctx.moveTo(center.x,center.y-cs);ctx.lineTo(center.x,center.y+cs);ctx.stroke();ctx.restore();}
+function drawVLine(room,x,minY,maxY,step){let drawing=false,startY=0;for(let y=minY;y<=maxY;y+=step/4){const inside=pointInRoom(room,x,y);if(inside&&!drawing){drawing=true;startY=y;}else if(!inside&&drawing){drawing=false;if(y-startY>step*0.5)drawSeg(x,startY,x,y);}}if(drawing)drawSeg(x,startY,x,maxY);}
+function drawHLine(room,y,minX,maxX,step){let drawing=false,startX=0;for(let x=minX;x<=maxX;x+=step/4){const inside=pointInRoom(room,x,y);if(inside&&!drawing){drawing=true;startX=x;}else if(!inside&&drawing){drawing=false;if(x-startX>step*0.5)drawSeg(startX,y,x,y);}}if(drawing)drawSeg(startX,y,maxX,y);}
+function drawSeg(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle='#ffffff';ctx.lineWidth=2.5/camera.zoom;ctx.stroke();ctx.strokeStyle='#000000';ctx.lineWidth=1.5/camera.zoom;ctx.stroke();}
+function drawRoom(room){ctx.save();ctx.fillStyle=room.color||'#4a90d9';ctx.strokeStyle=room.id===selectedId?'#ffffff':'#00000088';ctx.lineWidth=(room.id===selectedId?3:2)/camera.zoom;ctx.globalAlpha=0.85;if(room.type==='rect'){ctx.fillRect(room.x,room.y,room.w,room.h);ctx.strokeRect(room.x,room.y,room.w,room.h);}else if(room.type==='circle'){ctx.beginPath();ctx.arc(room.x+room.radius,room.y+room.radius,room.radius,0,Math.PI*2);ctx.fill();ctx.stroke();}else if(room.type==='polygon'&&room.points.length>=3){ctx.beginPath();ctx.moveTo(room.points[0].x,room.points[0].y);for(let i=1;i<room.points.length;i++)ctx.lineTo(room.points[i].x,room.points[i].y);ctx.closePath();ctx.fill();ctx.stroke();}ctx.restore();drawRoomGrid(room);if(room.name&&camera.zoom>0.2){const c=getRoomCenter(room),op=room.nameOpacity!==undefined?room.nameOpacity:1;ctx.save();ctx.fillStyle='#ffffff';ctx.font=`bold ${Math.max(10,13/camera.zoom)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=op;ctx.shadowColor='#000000';ctx.shadowBlur=4/camera.zoom;ctx.fillText(room.name,c.x,c.y);ctx.restore();}if(mode==='master'&&tool==='passage'&&room.connectionPoints){ctx.save();ctx.globalAlpha=1;ctx.fillStyle='#ffff00';room.connectionPoints.forEach(cp=>{ctx.beginPath();ctx.arc(cp.x,cp.y,5/camera.zoom,0,Math.PI*2);ctx.fill();});ctx.restore();}}
+function drawPassage(p){if(p.points.length<2)return;ctx.save();ctx.strokeStyle=p.id===selectedId?'#ffffff':(p.color||'#888888');ctx.lineWidth=(p.thickness||3)/camera.zoom;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=0.9;ctx.beginPath();ctx.moveTo(p.points[0].x,p.points[0].y);for(let i=1;i<p.points.length;i++)ctx.lineTo(p.points[i].x,p.points[i].y);ctx.stroke();ctx.fillStyle='#ffff00';p.points.forEach(pt=>{ctx.beginPath();ctx.arc(pt.x,pt.y,4/camera.zoom,0,Math.PI*2);ctx.fill();});ctx.restore();}
+function drawTexts(){texts.forEach(t=>{ctx.save();ctx.fillStyle=t.color||'#ffffff';ctx.font=`${18/camera.zoom}px Arial`;ctx.globalAlpha=1;ctx.shadowColor='#000000';ctx.shadowBlur=3/camera.zoom;ctx.fillText(t.text,t.x,t.y);if(t.id===selectedId){ctx.shadowBlur=0;ctx.strokeStyle='#ffffff';ctx.lineWidth=2/camera.zoom;const tw=ctx.measureText(t.text).width;ctx.strokeRect(t.x-3,t.y-18,tw+6,22);}ctx.restore();});}
+function drawToken(token){ctx.save();const s=token.size;const isActive=token.id===activeTokenId;if(token.hasVision){const g=ctx.createRadialGradient(token.x,token.y,s*0.3/camera.zoom,token.x,token.y,s*1.5/camera.zoom);g.addColorStop(0,token.color+'88');g.addColorStop(1,token.color+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(token.x,token.y,s*1.5/camera.zoom,0,Math.PI*2);ctx.fill();}ctx.fillStyle=token.color;ctx.strokeStyle=token.id===selectedId?'#ffffff':(isActive?'#ffff00':'#000000');ctx.lineWidth=(isActive||token.id===selectedId?3:2)/camera.zoom;ctx.beginPath();ctx.arc(token.x,token.y,s*0.5/camera.zoom,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#000000';ctx.font=`bold ${Math.max(8,s*0.4/camera.zoom)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(token.letter,token.x,token.y);if(token.name&&camera.zoom>0.3){ctx.fillStyle='#ffffff';ctx.font=`bold ${Math.max(8,11/camera.zoom)}px Arial`;ctx.shadowColor='#000000';ctx.shadowBlur=3/camera.zoom;const label=token.name+(token.hasVision?' 🔦':'');ctx.fillText(label,token.x,token.y-s*0.6/camera.zoom-6/camera.zoom);}ctx.restore();}
+function drawPlayerNotes(){playerNotes.forEach(n=>{ctx.save();ctx.font=`${14/camera.zoom}px Arial`;const tw=ctx.measureText(n.text).width;ctx.fillStyle='#000000cc';ctx.fillRect(n.x-3,n.y-15,tw+6,18);ctx.fillStyle='#ffff00';ctx.globalAlpha=0.9;ctx.fillText(n.text,n.x,n.y);ctx.restore();});}
+function drawFogOfWar(){if(mode!=='player')return;const visionTokens=tokens.filter(t=>t.hasVision);if(visionTokens.length===0)return;const off=document.createElement('canvas');off.width=canvas.width;off.height=canvas.height;const octx=off.getContext('2d');octx.fillStyle='#000000';octx.fillRect(0,0,off.width,off.height);octx.globalCompositeOperation='destination-out';for(const area of exploredAreas){octx.beginPath();octx.arc(area.x*camera.zoom+camera.x,area.y*camera.zoom+camera.y,area.radius*camera.zoom,0,Math.PI*2);octx.fill();}for(const token of visionTokens){octx.beginPath();octx.arc(token.x*camera.zoom+camera.x,token.y*camera.zoom+camera.y,playerVisionRadius*camera.zoom,0,Math.PI*2);octx.fill();}ctx.save();ctx.globalAlpha=1;ctx.drawImage(off,0,0);ctx.restore();}
+function drawPreview(){if(!isDrawing||mode!=='master')return;ctx.save();ctx.strokeStyle='#ffff00';ctx.lineWidth=2/camera.zoom;ctx.setLineDash([5/camera.zoom,5/camera.zoom]);ctx.globalAlpha=0.7;if(tool==='rect'){const x=Math.min(drawStart.x,mouseWorld.x),y=Math.min(drawStart.y,mouseWorld.y);ctx.strokeRect(x,y,Math.abs(mouseWorld.x-drawStart.x),Math.abs(mouseWorld.y-drawStart.y));}else if(tool==='circle'){ctx.beginPath();ctx.arc(drawStart.x,drawStart.y,Math.sqrt((mouseWorld.x-drawStart.x)**2+(mouseWorld.y-drawStart.y)**2),0,Math.PI*2);ctx.stroke();}else if(tool==='polygon'&&isCreatingPolygon&&polygonCenter&&polygonRadius>0){const pts=generatePolygonPoints(polygonCenter.x,polygonCenter.y,polygonRadius,polygonSides);ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();ctx.stroke();}ctx.setLineDash([]);if(tool==='passage'&&passageFirstRoom){ctx.strokeStyle='#00ff00';ctx.lineWidth=3/camera.zoom;const r=passageFirstRoom;if(r.type==='rect')ctx.strokeRect(r.x,r.y,r.w,r.h);else if(r.type==='circle'){ctx.beginPath();ctx.arc(r.x+r.radius,r.y+r.radius,r.radius,0,Math.PI*2);ctx.stroke();}}ctx.restore();}
+function drawBgGrid(){const step=50;if(camera.zoom<0.3)return;const sx=Math.floor(-camera.x/camera.zoom/step)*step,sy=Math.floor(-camera.y/camera.zoom/step)*step,ex=sx+canvas.width/camera.zoom+step,ey=sy+canvas.height/camera.zoom+step;ctx.strokeStyle='#ffffff08';ctx.lineWidth=1;for(let x=sx;x<=ex;x+=step){ctx.beginPath();ctx.moveTo(x*camera.zoom+camera.x,0);ctx.lineTo(x*camera.zoom+camera.x,canvas.height);ctx.stroke();}for(let y=sy;y<=ey;y+=step){ctx.beginPath();ctx.moveTo(0,y*camera.zoom+camera.y);ctx.lineTo(canvas.width,y*camera.zoom+camera.y);ctx.stroke();}}
+
+function gameLoop(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#1a1a2e';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.save();ctx.translate(camera.x,camera.y);ctx.scale(camera.zoom,camera.zoom);
+    drawBgGrid();
+    rooms.forEach(r=>drawRoom(r));
+    passages.forEach(p=>drawPassage(p));
+    drawTexts();
+    drawPlayerNotes();
+    tokens.forEach(t=>drawToken(t));
+    drawPreview();
+    ctx.restore();
+    drawFogOfWar();
+    requestAnimationFrame(gameLoop);
+}
+
+init();
 </script>
 </body>
 </html>
