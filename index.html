@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Редактор карт v3.6</title>
+    <title>Редактор карт v3.8</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: 'Segoe UI', Arial, sans-serif; background: #1a1a2e; color: #eee; overflow: hidden; height: 100vh; user-select: none; }
@@ -15,7 +15,6 @@
         #toolbar button.mode-btn.master { background: #c0392b; }
         #toolbar button.mode-btn.player { background: #27ae60; }
         #toolbar button.apply-btn { background: #27ae60; }
-        #toolbar button.apply-btn:hover { background: #2ecc71; }
         #toolbar .separator { width: 2px; height: 25px; background: #444; margin: 0 4px; }
         #map-container { flex: 1; position: relative; overflow: hidden; background: #111; }
         canvas { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
@@ -33,8 +32,6 @@
         .modal-content label { display: block; margin: 10px 0 5px; color: #aaa; }
         .modal-content button { margin: 5px; padding: 8px 16px; border: none; border-radius: 5px; cursor: pointer; font-size: 13px; font-weight: bold; background: #e94560; color: white; }
         .modal-content button.cancel { background: #444; }
-        .modal-content .checkbox-label { display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; }
-        .modal-content .checkbox-label input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
         .token-list { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 15px 0; }
         .token-card { background: #0f3460; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; min-width: 80px; border: 2px solid transparent; position: relative; }
         .token-card:hover { border-color: #e94560; }
@@ -85,7 +82,7 @@
             <span id="shapeControls" style="display:none;">
                 <label>Масштаб: <input type="range" id="propScale" min="0.1" max="3" step="0.05" value="1"></label>
                 <span id="scaleValue">1x</span>
-                <label>Прозрачность названия: <input type="range" id="propNameOpacity" min="0" max="100" value="100"></label>
+                <label>Прозрачность: <input type="range" id="propNameOpacity" min="0" max="100" value="100"></label>
                 <span id="nameOpacityValue">100%</span>
             </span>
             <span id="passageControls" style="display:none;">
@@ -93,7 +90,7 @@
             </span>
             <button onclick="deleteSelected()" id="btnDelete" disabled>🗑 Удалить</button>
             <button onclick="addPassagePoint()" id="btnAddPoint" style="display:none;">➕ Точка</button>
-            <span class="hint">ПРОБЕЛ+ЛКМ=карта | Выбор=тащить | Ctrl+V=картинка | Enter=применить</span>
+            <span class="hint">ПРОБЕЛ+ЛКМ=карта | Выбор=тащить | Delete=удалить | Enter=применить</span>
         </div>
     </div>
 
@@ -118,6 +115,7 @@ let images = [];
 let texts = [];
 let passages = [];
 let selectedId = null;
+let selectedPointIndex = -1;
 let globalGridSize = 25;
 let tokens = [];
 let activeTokenId = null;
@@ -137,7 +135,7 @@ let mouseWorld = { x: 0, y: 0 };
 let isDragging = false;
 let dragTarget = null;
 let dragStartWorld = { x: 0, y: 0 };
-let dragObjStart = { x: 0, y: 0 };
+let dragObjStart = null;
 let passageFirstRoom = null;
 let passageFirstPoint = null;
 let pendingPolygonSides = 6;
@@ -163,218 +161,64 @@ function init() {
     updateUI();
     updatePropertyPanel();
     gameLoop();
-    console.log('✅ v3.6 - Масштабирование для всех фигур');
+    console.log('✅ v3.8 - Сетка без центрального крестика');
 }
 
 function setupSliders() {
     document.getElementById('globalGridSize').oninput = function(){globalGridSize=parseInt(this.value);document.getElementById('globalGridValue').textContent=globalGridSize+'px';};
     document.getElementById('visionRange').oninput = function(){playerVisionRadius=parseInt(this.value);document.getElementById('visionValue').textContent=playerVisionRadius;};
-    
-    // Единый ползунок масштаба для всех фигур
     document.getElementById('propScale').oninput = function(){
-        const newScale = parseFloat(this.value);
-        const sel = getSelectedObject();
-        if (!sel) return;
-        
-        if (sel.type === 'image') {
-            scaleImage(sel, newScale);
-        } else if (sel.type === 'rect') {
-            scaleRect(sel, newScale);
-        } else if (sel.type === 'circle') {
-            scaleCircle(sel, newScale);
-        } else if (sel.type === 'polygon') {
-            scalePolygon(sel, newScale);
-        }
-        document.getElementById('scaleValue').textContent = newScale.toFixed(2)+'x';
+        const newScale=parseFloat(this.value);const sel=getSelectedObject();if(!sel)return;
+        if(sel.type==='image')scaleImage(sel,newScale);
+        else if(sel.type==='rect')scaleRect(sel,newScale);
+        else if(sel.type==='circle')scaleCircle(sel,newScale);
+        else if(sel.type==='polygon')scalePolygon(sel,newScale);
+        document.getElementById('scaleValue').textContent=newScale.toFixed(2)+'x';
     };
-    
-    document.getElementById('propNameOpacity').oninput = function(){
-        const r=getSelectedObject();if(r&&(r.type||r.img)){r.nameOpacity=parseInt(this.value)/100;document.getElementById('nameOpacityValue').textContent=this.value+'%';}
-    };
+    document.getElementById('propNameOpacity').oninput = function(){const r=getSelectedObject();if(r&&(r.type||r.img)){r.nameOpacity=parseInt(this.value)/100;document.getElementById('nameOpacityValue').textContent=this.value+'%';}};
     document.getElementById('propThickness').oninput = function(){const p=getSelectedObject();if(p&&p.thickness!==undefined)p.thickness=parseInt(this.value);};
     document.querySelectorAll('input').forEach(i=>{i.addEventListener('mousedown',e=>e.stopPropagation());});
 }
 
-function setupTokenModal() {
-    document.getElementById('editTokenSize').oninput = function(){document.getElementById('editTokenSizeVal').textContent=this.value;};
-}
-
+function setupTokenModal() { document.getElementById('editTokenSize').oninput = function(){document.getElementById('editTokenSizeVal').textContent=this.value;}; }
 function resizeCanvas() { canvas.width = container.clientWidth; canvas.height = container.clientHeight; }
 
 function createDemoData() {
-    rooms.push({id:'room_1',type:'rect',x:150,y:150,w:250,h:200,radius:0,points:[],name:'Главный зал',color:'#4a90d9',connectionPoints:[],nameOpacity:1,scale:1});
-    rooms.push({id:'room_2',type:'circle',x:550,y:120,w:220,h:220,radius:110,points:[],name:'Круглая башня',color:'#50c878',connectionPoints:[],nameOpacity:1,scale:1});
+    rooms.push({id:'room_1',type:'rect',x:150,y:150,w:250,h:200,radius:0,points:[],name:'Главный зал',color:'#4a90d9',connectionPoints:[],nameOpacity:1,scale:1,originalW:250,originalH:200});
+    rooms.push({id:'room_2',type:'circle',x:550,y:120,w:220,h:220,radius:110,points:[],name:'Круглая башня',color:'#50c878',connectionPoints:[],nameOpacity:1,scale:1,originalRadius:110});
     rooms.forEach(r=>addConnectionPoints(r));
-    passages.push({id:'pass_1',room1Id:'room_1',room2Id:'room_2',points:[{x:400,y:250},{x:480,y:200},{x:550,y:230}],color:'#888888',thickness:4});
+    passages.push({id:'pass_1',room1Id:'room_1',room2Id:'room_2',points:[{x:400,y:250},{x:480,y:180},{x:550,y:230}],color:'#888888',thickness:4,fixedPoints:new Set([0,2])});
     tokens.push({id:'token_1',x:275,y:250,name:'Герой',letter:'Г',color:'#00ff88',size:24,hasVision:true});
     tokens.push({id:'token_2',x:660,y:230,name:'Спутник',letter:'С',color:'#ff8800',size:20,hasVision:false});
     activeTokenId='token_1';
 }
 
-// ==================== МАСШТАБИРОВАНИЕ ФИГУР ====================
-function scaleImage(img, newScale) {
-    const cx = img.x + img.w/2;
-    const cy = img.y + img.h/2;
-    const origW = img.originalWidth || img.w / (img.scale || 1);
-    const origH = img.originalHeight || img.h / (img.scale || 1);
-    img.scale = newScale;
-    img.w = origW * newScale;
-    img.h = origH * newScale;
-    img.x = cx - img.w/2;
-    img.y = cy - img.h/2;
-    updateImageConnectionPoints(img);
-}
-
-function scaleRect(rect, newScale) {
-    if (!rect.originalW) {
-        rect.originalW = rect.w;
-        rect.originalH = rect.h;
-    }
-    const cx = rect.x + rect.w/2;
-    const cy = rect.y + rect.h/2;
-    const oldScale = rect.scale || 1;
-    rect.scale = newScale;
-    rect.w = rect.originalW * newScale;
-    rect.h = rect.originalH * newScale;
-    rect.x = cx - rect.w/2;
-    rect.y = cy - rect.h/2;
-    addConnectionPoints(rect);
-    updateConnectedPassages(rect);
-}
-
-function scaleCircle(circle, newScale) {
-    if (!circle.originalRadius) {
-        circle.originalRadius = circle.radius;
-    }
-    const cx = circle.x + circle.radius;
-    const cy = circle.y + circle.radius;
-    circle.scale = newScale;
-    circle.radius = circle.originalRadius * newScale;
-    circle.x = cx - circle.radius;
-    circle.y = cy - circle.radius;
-    circle.w = circle.radius * 2;
-    circle.h = circle.radius * 2;
-    addConnectionPoints(circle);
-    updateConnectedPassages(circle);
-}
-
-function scalePolygon(poly, newScale) {
-    if (!poly.originalPoints) {
-        poly.originalPoints = poly.points.map(p => ({x: p.x, y: p.y}));
-    }
-    const cx = poly.points.reduce((s,p) => s + p.x, 0) / poly.points.length;
-    const cy = poly.points.reduce((s,p) => s + p.y, 0) / poly.points.length;
-    const oldScale = poly.scale || 1;
-    const ratio = newScale / (oldScale || 1);
-    
-    poly.scale = newScale;
-    for (let i = 0; i < poly.points.length; i++) {
-        poly.points[i].x = cx + (poly.originalPoints[i].x - cx) * ratio;
-        poly.points[i].y = cy + (poly.originalPoints[i].y - cy) * ratio;
-    }
-    
-    poly.x = Math.min(...poly.points.map(p => p.x));
-    poly.y = Math.min(...poly.points.map(p => p.y));
-    poly.w = Math.max(...poly.points.map(p => p.x)) - poly.x;
-    poly.h = Math.max(...poly.points.map(p => p.y)) - poly.y;
-    poly.radius = Math.max(poly.w, poly.h) / 2;
-    
-    addConnectionPoints(poly);
-    updateConnectedPassages(poly);
-}
+// ==================== МАСШТАБИРОВАНИЕ ====================
+function scaleImage(img,ns){const cx=img.x+img.w/2,cy=img.y+img.h/2;const ow=img.originalWidth||img.w/(img.scale||1),oh=img.originalHeight||img.h/(img.scale||1);img.scale=ns;img.w=ow*ns;img.h=oh*ns;img.x=cx-img.w/2;img.y=cy-img.h/2;updateImageConnectionPoints(img);}
+function scaleRect(r,ns){if(!r.originalW){r.originalW=r.w;r.originalH=r.h;}const cx=r.x+r.w/2,cy=r.y+r.h/2;r.scale=ns;r.w=r.originalW*ns;r.h=r.originalH*ns;r.x=cx-r.w/2;r.y=cy-r.h/2;addConnectionPoints(r);updateConnectedPassages(r);}
+function scaleCircle(c,ns){if(!c.originalRadius)c.originalRadius=c.radius;const cx=c.x+c.radius,cy=c.y+c.radius;c.scale=ns;c.radius=c.originalRadius*ns;c.x=cx-c.radius;c.y=cy-c.radius;c.w=c.radius*2;c.h=c.radius*2;addConnectionPoints(c);updateConnectedPassages(c);}
+function scalePolygon(p,ns){if(!p.originalPoints)p.originalPoints=p.points.map(pt=>({x:pt.x,y:pt.y}));const cx=p.points.reduce((s,pt)=>s+pt.x,0)/p.points.length,cy=p.points.reduce((s,pt)=>s+pt.y,0)/p.points.length;const ratio=ns/(p.scale||1);p.scale=ns;for(let i=0;i<p.points.length;i++){p.points[i].x=cx+(p.originalPoints[i].x-cx)*ratio;p.points[i].y=cy+(p.originalPoints[i].y-cy)*ratio;}p.x=Math.min(...p.points.map(pt=>pt.x));p.y=Math.min(...p.points.map(pt=>pt.y));p.w=Math.max(...p.points.map(pt=>pt.x))-p.x;p.h=Math.max(...p.points.map(pt=>pt.y))-p.y;p.radius=Math.max(p.w,p.h)/2;addConnectionPoints(p);updateConnectedPassages(p);}
 
 // ==================== ВСТАВКА ИЗОБРАЖЕНИЯ ====================
-function pasteImage() {
-    alert('Скопируйте изображение (ПКМ → Копировать картинку) и нажмите Ctrl+V');
+function pasteImage(){alert('Скопируйте изображение и нажмите Ctrl+V');}
+function onPaste(e){
+    if(mode!=='master')return;const items=e.clipboardData?.items;if(!items)return;
+    for(const item of items){if(item.type.startsWith('image/')){e.preventDefault();const blob=item.getAsFile();const reader=new FileReader();
+        reader.onload=function(ev){const img=new Image();img.onload=function(){const wc=screenToWorld(canvas.width/2,canvas.height/2);
+            const imageObj={id:'img_'+Date.now(),type:'image',x:wc.x-img.width/2,y:wc.y-img.height/2,w:img.width,h:img.height,originalWidth:img.width,originalHeight:img.height,name:'Изображение',color:'#ffffff',img:img,dataUrl:ev.target.result,scale:1,connectionPoints:[],nameOpacity:1};
+            images.push(imageObj);addImageConnectionPoints(imageObj);selectedId=imageObj.id;updatePropertyPanel();};img.src=ev.target.result;};reader.readAsDataURL(blob);return;}}
 }
-
-function onPaste(e) {
-    if (mode !== 'master') return;
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    for (const item of items) {
-        if (item.type.startsWith('image/')) {
-            e.preventDefault();
-            const blob = item.getAsFile();
-            const reader = new FileReader();
-            reader.onload = function(ev) {
-                const img = new Image();
-                img.onload = function() {
-                    const wc = screenToWorld(canvas.width/2, canvas.height/2);
-                    const imageObj = {
-                        id: 'img_' + Date.now(), type: 'image',
-                        x: wc.x - img.width/2, y: wc.y - img.height/2,
-                        w: img.width, h: img.height,
-                        originalWidth: img.width, originalHeight: img.height,
-                        name: 'Изображение', color: '#ffffff',
-                        img: img, dataUrl: ev.target.result,
-                        scale: 1, connectionPoints: [], nameOpacity: 1
-                    };
-                    images.push(imageObj);
-                    addImageConnectionPoints(imageObj);
-                    selectedId = imageObj.id;
-                    updatePropertyPanel();
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(blob);
-            return;
-        }
-    }
-}
-
-function addImageConnectionPoints(img) {
-    img.connectionPoints = [
-        { x: img.x + img.w/2, y: img.y, id: 'cp_top' },
-        { x: img.x + img.w, y: img.y + img.h/2, id: 'cp_right' },
-        { x: img.x + img.w/2, y: img.y + img.h, id: 'cp_bottom' },
-        { x: img.x, y: img.y + img.h/2, id: 'cp_left' },
-    ];
-}
-
-function updateImageConnectionPoints(img) {
-    if (img.connectionPoints) {
-        img.connectionPoints[0] = { x: img.x + img.w/2, y: img.y, id: 'cp_top' };
-        img.connectionPoints[1] = { x: img.x + img.w, y: img.y + img.h/2, id: 'cp_right' };
-        img.connectionPoints[2] = { x: img.x + img.w/2, y: img.y + img.h, id: 'cp_bottom' };
-        img.connectionPoints[3] = { x: img.x, y: img.y + img.h/2, id: 'cp_left' };
-    }
-}
+function addImageConnectionPoints(img){img.connectionPoints=[{x:img.x+img.w/2,y:img.y,id:'cp_t'},{x:img.x+img.w,y:img.y+img.h/2,id:'cp_r'},{x:img.x+img.w/2,y:img.y+img.h,id:'cp_b'},{x:img.x,y:img.y+img.h/2,id:'cp_l'}];}
+function updateImageConnectionPoints(img){if(img.connectionPoints){img.connectionPoints[0]={x:img.x+img.w/2,y:img.y,id:'cp_t'};img.connectionPoints[1]={x:img.x+img.w,y:img.y+img.h/2,id:'cp_r'};img.connectionPoints[2]={x:img.x+img.w/2,y:img.y+img.h,id:'cp_b'};img.connectionPoints[3]={x:img.x,y:img.y+img.h/2,id:'cp_l'};}}
 
 // ==================== ПРИМЕНИТЬ СВОЙСТВА ====================
-function applyProperties() {
-    const sel = getSelectedObject();
-    if (!sel) return;
-    const newName = document.getElementById('propName').value.trim();
-    if (newName) sel.name = newName;
-    sel.color = document.getElementById('propColor').value;
-    if (sel.type && (sel.type==='rect'||sel.type==='circle'||sel.type==='polygon'||sel.type==='image')) {
-        sel.nameOpacity = parseInt(document.getElementById('propNameOpacity').value) / 100;
-    }
-    if (sel.points && sel.thickness !== undefined) {
-        sel.thickness = parseInt(document.getElementById('propThickness').value);
-    }
-    updatePropertyPanel();
-    const btn = document.getElementById('btnApply');
-    btn.textContent = '✅ Сохранено!'; btn.style.background = '#2ecc71';
-    setTimeout(() => { btn.textContent = '✅ Применить'; btn.style.background = '#27ae60'; }, 1000);
-}
-
-function resetFogOfWar() { if (confirm('Сбросить туман?')) { exploredAreas = []; alert('✅ Сброшен!'); } }
+function applyProperties(){const sel=getSelectedObject();if(!sel)return;const nn=document.getElementById('propName').value.trim();if(nn)sel.name=nn;sel.color=document.getElementById('propColor').value;if(sel.type&&(sel.type==='rect'||sel.type==='circle'||sel.type==='polygon'||sel.type==='image'))sel.nameOpacity=parseInt(document.getElementById('propNameOpacity').value)/100;if(sel.points&&sel.thickness!==undefined)sel.thickness=parseInt(document.getElementById('propThickness').value);updatePropertyPanel();const btn=document.getElementById('btnApply');btn.textContent='✅ Сохранено!';btn.style.background='#2ecc71';setTimeout(()=>{btn.textContent='✅ Применить';btn.style.background='#27ae60';},1000);}
+function resetFogOfWar(){if(confirm('Сбросить туман?')){exploredAreas=[];alert('✅ Сброшен!');}}
 
 // ==================== ТОКЕНЫ ====================
 function openTokensModal(){document.getElementById('tokensModal').classList.add('show');editingTokenId=null;document.getElementById('tokenEditor').style.display='none';renderTokenList();}
 function closeTokensModal(){document.getElementById('tokensModal').classList.remove('show');}
-function renderTokenList(){
-    const list=document.getElementById('tokenList');list.innerHTML='';
-    tokens.forEach(t=>{
-        const card=document.createElement('div');card.className='token-card';if(t.id===activeTokenId)card.classList.add('active-token');
-        card.innerHTML=`<div class="vision-icon">${t.hasVision?'🔦':''}</div><div class="token-icon" style="background:${t.color};">${t.letter}</div><div class="token-name">${t.name}</div><div style="font-size:10px;">${t.hasVision?'🔦 Обзор':'Без обзора'}</div>`;
-        card.onclick=function(){editingTokenId=t.id;document.getElementById('tokenEditor').style.display='block';document.getElementById('editTokenName').value=t.name;document.getElementById('editTokenLetter').value=t.letter;document.getElementById('editTokenColor').value=t.color;document.getElementById('editTokenSize').value=t.size;document.getElementById('editTokenSizeVal').textContent=t.size;document.getElementById('editTokenVision').checked=t.hasVision;renderTokenList();};
-        card.ondblclick=function(){activeTokenId=t.id;renderTokenList();};
-        list.appendChild(card);
-    });
-}
+function renderTokenList(){const list=document.getElementById('tokenList');list.innerHTML='';tokens.forEach(t=>{const card=document.createElement('div');card.className='token-card';if(t.id===activeTokenId)card.classList.add('active-token');card.innerHTML=`<div class="vision-icon">${t.hasVision?'🔦':''}</div><div class="token-icon" style="background:${t.color};">${t.letter}</div><div class="token-name">${t.name}</div><div style="font-size:10px;">${t.hasVision?'🔦 Обзор':'Без обзора'}</div>`;card.onclick=function(){editingTokenId=t.id;document.getElementById('tokenEditor').style.display='block';document.getElementById('editTokenName').value=t.name;document.getElementById('editTokenLetter').value=t.letter;document.getElementById('editTokenColor').value=t.color;document.getElementById('editTokenSize').value=t.size;document.getElementById('editTokenSizeVal').textContent=t.size;document.getElementById('editTokenVision').checked=t.hasVision;renderTokenList();};card.ondblclick=function(){activeTokenId=t.id;renderTokenList();};list.appendChild(card);});}
 function addNewToken(){const t={id:'token_'+Date.now(),x:400,y:300,name:'Токен '+(tokens.length+1),letter:'Т',color:'#ff4444',size:24,hasVision:false};tokens.push(t);editingTokenId=t.id;document.getElementById('tokenEditor').style.display='block';document.getElementById('editTokenName').value=t.name;document.getElementById('editTokenLetter').value=t.letter;document.getElementById('editTokenColor').value=t.color;document.getElementById('editTokenSize').value=t.size;document.getElementById('editTokenSizeVal').textContent=t.size;document.getElementById('editTokenVision').checked=t.hasVision;renderTokenList();}
 function saveTokenChanges(){if(!editingTokenId)return;const t=tokens.find(x=>x.id===editingTokenId);if(!t)return;t.name=document.getElementById('editTokenName').value||'Без имени';t.letter=document.getElementById('editTokenLetter').value||'?';t.color=document.getElementById('editTokenColor').value;t.size=parseInt(document.getElementById('editTokenSize').value);t.hasVision=document.getElementById('editTokenVision').checked;renderTokenList();}
 function deleteCurrentToken(){if(!editingTokenId||tokens.length<=1){alert('Нельзя удалить последний токен!');return;}tokens=tokens.filter(x=>x.id!==editingTokenId);if(activeTokenId===editingTokenId)activeTokenId=tokens[0].id;editingTokenId=null;document.getElementById('tokenEditor').style.display='none';renderTokenList();}
@@ -390,39 +234,24 @@ function screenToWorld(sx,sy){return{x:(sx-camera.x)/camera.zoom,y:(sy-camera.y)
 function getMousePos(e){const r=canvas.getBoundingClientRect();return screenToWorld(e.clientX-r.left,e.clientY-r.top);}
 
 // ==================== ГЕОМЕТРИЯ ====================
-function getRoomCenter(r){
-    if(r.type==='rect'||r.type==='image')return{x:r.x+r.w/2,y:r.y+r.h/2};
-    if(r.type==='circle')return{x:r.x+r.radius,y:r.y+r.radius};
-    if(r.type==='polygon'&&r.points.length>=3)return{x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length};
-    return{x:r.x,y:r.y};
-}
+function getRoomCenter(r){if(r.type==='rect'||r.type==='image')return{x:r.x+r.w/2,y:r.y+r.h/2};if(r.type==='circle')return{x:r.x+r.radius,y:r.y+r.radius};if(r.type==='polygon'&&r.points.length>=3)return{x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length};return{x:r.x,y:r.y};}
 function pointInPolygon(px,py,pts){let inside=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const xi=pts[i].x,yi=pts[i].y,xj=pts[j].x,yj=pts[j].y;if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)inside=!inside;}return inside;}
-function pointInRoom(r,px,py){
-    if(r.type==='rect'||r.type==='image')return px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h;
-    if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius;return Math.sqrt((px-cx)**2+(py-cy)**2)<=r.radius;}
-    if(r.type==='polygon'&&r.points.length>=3)return pointInPolygon(px,py,r.points);
-    return false;
-}
-function getClosestPointOnRoom(r,tx,ty){
-    if(r.type==='rect'||r.type==='image')return{x:Math.max(r.x,Math.min(tx,r.x+r.w)),y:Math.max(r.y,Math.min(ty,r.y+r.h))};
-    if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius,dx=tx-cx,dy=ty-cy,dist=Math.sqrt(dx*dx+dy*dy);if(dist===0)return{x:cx,y:cy};return{x:cx+(dx/dist)*r.radius,y:cy+(dy/dist)*r.radius};}
-    if(r.type==='polygon'&&r.points.length>=3){let closest=r.points[0],minDist=Infinity;r.points.forEach(p=>{const d=Math.sqrt((p.x-tx)**2+(p.y-ty)**2);if(d<minDist){minDist=d;closest=p;}});return{x:closest.x,y:closest.y};}
-    return{x:r.x,y:r.y};
-}
+function pointInRoom(r,px,py){if(r.type==='rect'||r.type==='image')return px>=r.x&&px<=r.x+r.w&&py>=r.y&&py<=r.y+r.h;if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius;return Math.sqrt((px-cx)**2+(py-cy)**2)<=r.radius;}if(r.type==='polygon'&&r.points.length>=3)return pointInPolygon(px,py,r.points);return false;}
+function getClosestPointOnRoom(r,tx,ty){if(r.type==='rect'||r.type==='image')return{x:Math.max(r.x,Math.min(tx,r.x+r.w)),y:Math.max(r.y,Math.min(ty,r.y+r.h))};if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius,dx=tx-cx,dy=ty-cy,dist=Math.sqrt(dx*dx+dy*dy);if(dist===0)return{x:cx,y:cy};return{x:cx+(dx/dist)*r.radius,y:cy+(dy/dist)*r.radius};}if(r.type==='polygon'&&r.points.length>=3){let closest=r.points[0],minDist=Infinity;r.points.forEach(p=>{const d=Math.sqrt((p.x-tx)**2+(p.y-ty)**2);if(d<minDist){minDist=d;closest=p;}});return{x:closest.x,y:closest.y};}return{x:r.x,y:r.y};}
 function generatePolygonPoints(cx,cy,radius,sides){const pts=[],sa=-Math.PI/2;for(let i=0;i<sides;i++){const a=sa+(i*2*Math.PI/sides);pts.push({x:cx+radius*Math.cos(a),y:cy+radius*Math.sin(a)});}return pts;}
+function distToSegment(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,ls=dx*dx+dy*dy;if(ls===0)return Math.sqrt((px-x1)**2+(py-y1)**2);let t=((px-x1)*dx+(py-y1)*dy)/ls;t=Math.max(0,Math.min(1,t));return Math.sqrt((px-(x1+t*dx))**2+(py-(y1+t*dy))**2);}
 
 // ==================== ПОПАДАНИЯ ====================
 function hitTest(wx,wy){
     for(let i=tokens.length-1;i>=0;i--){const t=tokens[i];if(Math.sqrt((wx-t.x)**2+(wy-t.y)**2)<=t.size/2+10)return{type:'token',obj:t};}
     for(let i=texts.length-1;i>=0;i--){const t=texts[i];if(wx>=t.x-5&&wx<=t.x+ctx.measureText(t.text).width+5&&wy>=t.y-20&&wy<=t.y+5)return{type:'text',obj:t};}
-    for(let i=passages.length-1;i>=0;i--){for(const p of passages[i].points){if(Math.sqrt((wx-p.x)**2+(wy-p.y)**2)<8)return{type:'passage-point',obj:passages[i],pointIndex:passages[i].points.indexOf(p)};}}
+    for(let i=passages.length-1;i>=0;i--){const p=passages[i];for(let j=0;j<p.points.length;j++){if(Math.sqrt((wx-p.points[j].x)**2+(wy-p.points[j].y)**2)<10)return{type:'passage-point',obj:p,pointIndex:j};}}
     for(let i=passages.length-1;i>=0;i--){const p=passages[i];for(let j=0;j<p.points.length-1;j++){if(distToSegment(wx,wy,p.points[j].x,p.points[j].y,p.points[j+1].x,p.points[j+1].y)<12)return{type:'passage',obj:p};}}
     for(let i=images.length-1;i>=0;i--){if(pointInRoom(images[i],wx,wy))return{type:'image',obj:images[i]};}
     for(let i=rooms.length-1;i>=0;i--){if(pointInRoom(rooms[i],wx,wy))return{type:'room',obj:rooms[i]};}
     for(let i=playerNotes.length-1;i>=0;i--){const n=playerNotes[i];if(wx>=n.x-5&&wx<=n.x+ctx.measureText(n.text).width+5&&wy>=n.y-15&&wy<=n.y+5)return{type:'note',obj:n};}
     return null;
 }
-function distToSegment(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,ls=dx*dx+dy*dy;if(ls===0)return Math.sqrt((px-x1)**2+(py-y1)**2);let t=((px-x1)*dx+(py-y1)*dy)/ls;t=Math.max(0,Math.min(1,t));return Math.sqrt((px-(x1+t*dx))**2+(py-(y1+t*dy))**2);}
 
 // ==================== ОБРАБОТЧИКИ МЫШИ ====================
 function onMouseDown(e){
@@ -433,32 +262,19 @@ function onMouseDown(e){
     if(spacePressed){startPanning(e);return;}
     const hit=hitTest(w.x,w.y);
     if(mode==='player'){if(hit&&hit.type==='token'){startDragging(hit,w);return;}return;}
-    
-    if(tool==='select'){
-        if(hit){selectedId=hit.obj.id;updatePropertyPanel();startDragging(hit,w);}
-        else{selectedId=null;updatePropertyPanel();}
-    }else if(tool==='rect'||tool==='circle'){isDrawing=true;drawStart={x:w.x,y:w.y};}
+    if(tool==='select'){if(hit){selectedId=hit.obj.id;if(hit.type==='passage-point')selectedPointIndex=hit.pointIndex;else selectedPointIndex=-1;updatePropertyPanel();startDragging(hit,w);}else{selectedId=null;selectedPointIndex=-1;updatePropertyPanel();}}
+    else if(tool==='rect'||tool==='circle'){isDrawing=true;drawStart={x:w.x,y:w.y};}
     else if(tool==='polygon'&&isCreatingPolygon){polygonCenter={x:w.x,y:w.y};polygonRadius=0;isDrawing=true;drawStart={x:w.x,y:w.y};}
-    else if(tool==='passage'){
-        const targetObj = hit?.obj;
-        if(hit&&(hit.type==='room'||hit.type==='image')){
-            if(!passageFirstRoom){passageFirstRoom=targetObj;passageFirstPoint=getClosestPointOnRoom(targetObj,w.x,w.y);alert('Первая комната/изображение выбраны! Кликните на вторую.');}
-            else if(targetObj.id!==passageFirstRoom.id){
-                const p2=getClosestPointOnRoom(targetObj,passageFirstPoint.x,passageFirstPoint.y);
-                passages.push({id:'pass_'+Date.now(),room1Id:passageFirstRoom.id,room2Id:targetObj.id,points:[{x:passageFirstPoint.x,y:passageFirstPoint.y},{x:p2.x,y:p2.y}],color:'#888888',thickness:3});
-                passageFirstRoom=null;passageFirstPoint=null;
-            }
-        }
-    }else if(tool==='text'){const text=prompt('Текст:');if(text)texts.push({id:'text_'+Date.now(),x:w.x,y:w.y,text:text.trim(),color:'#ffffff'});}
+    else if(tool==='passage'){if(hit&&(hit.type==='room'||hit.type==='image')){if(!passageFirstRoom){passageFirstRoom=hit.obj;passageFirstPoint=getClosestPointOnRoom(hit.obj,w.x,w.y);alert('✅ Первая комната выбрана! Кликните на вторую.');}else if(hit.obj.id!==passageFirstRoom.id){const p2=getClosestPointOnRoom(hit.obj,passageFirstPoint.x,passageFirstPoint.y);passages.push({id:'pass_'+Date.now(),room1Id:passageFirstRoom.id,room2Id:hit.obj.id,points:[{x:passageFirstPoint.x,y:passageFirstPoint.y},{x:p2.x,y:p2.y}],color:'#888888',thickness:3,fixedPoints:new Set([0,1])});passageFirstRoom=null;passageFirstPoint=null;alert('✅ Проход создан!');}}}
+    else if(tool==='text'){const text=prompt('Текст:');if(text)texts.push({id:'text_'+Date.now(),x:w.x,y:w.y,text:text.trim(),color:'#ffffff'});}
 }
 
 function startDragging(hit,w){
     isDragging=true;dragTarget=hit;dragStartWorld={x:w.x,y:w.y};
-    if(hit.obj&&hit.obj.type==='polygon'&&hit.obj.points){
-        dragObjStart={points:hit.obj.points.map(p=>({x:p.x,y:p.y})),x:hit.obj.x,y:hit.obj.y};
-    }else if(hit.obj){dragObjStart={x:hit.obj.x,y:hit.obj.y};}
-    else if(hit.type==='passage-point'){dragObjStart={x:hit.obj.points[hit.pointIndex].x,y:hit.obj.points[hit.pointIndex].y};}
-    else if(hit.type==='passage'){dragObjStart={x:hit.obj.points[0].x,y:hit.obj.points[0].y};}
+    if(hit.type==='passage-point'){dragObjStart={pointIndex:hit.pointIndex,x:hit.obj.points[hit.pointIndex].x,y:hit.obj.points[hit.pointIndex].y,passage:hit.obj};}
+    else if(hit.type==='passage'){dragObjStart={points:hit.obj.points.map(p=>({x:p.x,y:p.y})),passage:hit.obj};}
+    else if(hit.obj&&hit.obj.type==='polygon'&&hit.obj.points){dragObjStart={points:hit.obj.points.map(p=>({x:p.x,y:p.y})),x:hit.obj.x,y:hit.obj.y};}
+    else if(hit.obj){dragObjStart={x:hit.obj.x,y:hit.obj.y,obj:hit.obj};}
     container.style.cursor='grabbing';
 }
 
@@ -467,9 +283,9 @@ function onMouseMove(e){
     if(isPanning){camera.x=panStartCamera.x+(e.clientX-panStartMouse.x);camera.y=panStartCamera.y+(e.clientY-panStartMouse.y);return;}
     if(isDragging&&dragTarget){const dx=w.x-dragStartWorld.x;const dy=w.y-dragStartWorld.y;
         if(dragTarget.type==='token'){dragTarget.obj.x=dragObjStart.x+dx;dragTarget.obj.y=dragObjStart.y+dy;if(dragTarget.obj.hasVision)exploreArea(dragTarget.obj.x,dragTarget.obj.y,playerVisionRadius);}
-        else if(dragTarget.type==='image'||dragTarget.type==='room'||dragTarget.type==='text'){dragTarget.obj.x=dragObjStart.x+dx;dragTarget.obj.y=dragObjStart.y+dy;if(dragTarget.type==='image')updateImageConnectionPoints(dragTarget.obj);if(dragTarget.obj.type&&(dragTarget.obj.type==='rect'||dragTarget.obj.type==='circle'||dragTarget.obj.type==='image')){addConnectionPoints(dragTarget.obj);updateConnectedPassages(dragTarget.obj);}}
-        else if(dragTarget.type==='passage-point'){dragTarget.obj.points[dragTarget.pointIndex].x=dragObjStart.x+dx;dragTarget.obj.points[dragTarget.pointIndex].y=dragObjStart.y+dy;updatePassageEndpoints(dragTarget.obj);}
-        else if(dragTarget.type==='passage'){for(const pt of dragTarget.obj.points){pt.x=dragObjStart.x+dx+(pt.x-dragTarget.obj.points[0].x);pt.y=dragObjStart.y+dy+(pt.y-dragTarget.obj.points[0].y);}updatePassageEndpoints(dragTarget.obj);}
+        else if(dragTarget.type==='passage-point'){const passage=dragObjStart.passage;const idx=dragObjStart.pointIndex;const lastIdx=passage.points.length-1;if(idx===0||idx===lastIdx){const roomId=idx===0?passage.room1Id:passage.room2Id;const allObjects=[...rooms,...images];const room=allObjects.find(r=>r.id===roomId);if(room)passage.points[idx]=getClosestPointOnRoom(room,w.x,w.y);else{passage.points[idx].x=dragObjStart.x+dx;passage.points[idx].y=dragObjStart.y+dy;}}else{passage.points[idx].x=dragObjStart.x+dx;passage.points[idx].y=dragObjStart.y+dy;}}
+        else if(dragTarget.type==='passage'){const passage=dragObjStart.passage;const lastIdx=passage.points.length-1;for(let i=0;i<passage.points.length;i++){if(i===0||i===lastIdx){const roomId=i===0?passage.room1Id:passage.room2Id;const allObjects=[...rooms,...images];const room=allObjects.find(r=>r.id===roomId);if(room){passage.points[i]=getClosestPointOnRoom(room,dragObjStart.points[i].x+dx,dragObjStart.points[i].y+dy);}else{passage.points[i].x=dragObjStart.points[i].x+dx;passage.points[i].y=dragObjStart.points[i].y+dy;}}else{passage.points[i].x=dragObjStart.points[i].x+dx;passage.points[i].y=dragObjStart.points[i].y+dy;}}}
+        else if(dragTarget.type==='image'||dragTarget.type==='room'||dragTarget.type==='text'){const obj=dragObjStart.obj||dragTarget.obj;obj.x=dragObjStart.x+dx;obj.y=dragObjStart.y+dy;if(dragTarget.type==='image')updateImageConnectionPoints(obj);if(obj.type&&(obj.type==='rect'||obj.type==='circle'||obj.type==='image')){addConnectionPoints(obj);updateConnectedPassages(obj);}}
         else if(dragTarget.obj&&dragTarget.obj.type==='polygon'){const obj=dragTarget.obj;for(let i=0;i<obj.points.length;i++){obj.points[i].x=dragObjStart.points[i].x+dx;obj.points[i].y=dragObjStart.points[i].y+dy;}obj.x=Math.min(...obj.points.map(p=>p.x));obj.y=Math.min(...obj.points.map(p=>p.y));obj.w=Math.max(...obj.points.map(p=>p.x))-obj.x;obj.h=Math.max(...obj.points.map(p=>p.y))-obj.y;addConnectionPoints(obj);updateConnectedPassages(obj);}
     }
     if(isDrawing&&isCreatingPolygon&&polygonCenter)polygonRadius=Math.sqrt((w.x-polygonCenter.x)**2+(w.y-polygonCenter.y)**2);
@@ -482,7 +298,7 @@ function onMouseUp(e){
         else if(tool==='circle'){const radius=Math.sqrt((w.x-drawStart.x)**2+(w.y-drawStart.y)**2);if(radius>10){rooms.push({id:'room_'+Date.now(),type:'circle',x:drawStart.x-radius,y:drawStart.y-radius,w:radius*2,h:radius*2,radius,points:[],name:'Круглая комната',color:'#50c878',connectionPoints:[],nameOpacity:1,scale:1,originalRadius:radius});addConnectionPoints(rooms[rooms.length-1]);}}
         else if(tool==='polygon'&&isCreatingPolygon&&polygonRadius>15){const pts=generatePolygonPoints(polygonCenter.x,polygonCenter.y,polygonRadius,pendingPolygonSides);const minX=Math.min(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxX=Math.max(...pts.map(p=>p.x)),maxY=Math.max(...pts.map(p=>p.y));rooms.push({id:'room_'+Date.now(),type:'polygon',x:minX,y:minY,w:maxX-minX,h:maxY-minY,radius:polygonRadius,points:pts,name:pendingPolygonSides+'-угольник',color:'#f0a500',connectionPoints:[],nameOpacity:1,scale:1,originalPoints:pts.map(p=>({x:p.x,y:p.y}))});addConnectionPoints(rooms[rooms.length-1]);isCreatingPolygon=false;polygonCenter=null;polygonRadius=0;setTool('select');}
     }
-    isDrawing=false;isDragging=false;dragTarget=null;stopPanning();
+    isDrawing=false;isDragging=false;dragTarget=null;dragObjStart=null;stopPanning();
     container.style.cursor=mode==='player'?'default':(tool==='select'?'default':'crosshair');
 }
 
@@ -492,12 +308,9 @@ function stopPanning(){isPanning=false;if(!spacePressed)container.style.cursor=m
 function onWheel(e){if(e.target!==canvas)return;e.preventDefault();const oz=camera.zoom;camera.zoom*=e.deltaY<0?1.1:0.9;camera.zoom=Math.max(0.1,Math.min(5,camera.zoom));const r=canvas.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;camera.x=mx-(mx-camera.x)*(camera.zoom/oz);camera.y=my-(my-camera.y)*(camera.zoom/oz);}
 
 function onKeyDown(e){
-    if(document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')){
-        if(e.code==='Enter'){e.preventDefault();applyProperties();canvas.focus();}
-        return;
-    }
+    if(document.activeElement&&(document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA')){if(e.code==='Enter'){e.preventDefault();applyProperties();canvas.focus();}return;}
     if(e.code==='Space'){e.preventDefault();spacePressed=true;container.style.cursor='grab';}
-    if(e.code==='Delete'&&selectedId&&mode==='master')deleteSelected();
+    if(e.code==='Delete'&&mode==='master'){if(selectedPointIndex>=0){const passage=getSelectedObject();if(passage&&passage.points&&passage.points.length>2){const idx=selectedPointIndex;if(idx>0&&idx<passage.points.length-1){passage.points.splice(idx,1);selectedPointIndex=-1;updatePropertyPanel();}}}else if(selectedId){deleteSelected();}}
     if(e.code==='Escape'){passageFirstRoom=null;passageFirstPoint=null;isCreatingPolygon=false;stopPanning();setTool('select');}
     if(mode==='player'&&e.code>='Digit1'&&e.code<='Digit9'){const idx=parseInt(e.code[5])-1;if(idx<tokens.length)activeTokenId=tokens[idx].id;}
 }
@@ -507,146 +320,31 @@ function onKeyUp(e){if(e.code==='Space'){spacePressed=false;stopPanning();contai
 function exploreArea(x,y,radius){const isNew=!exploredAreas.some(a=>Math.sqrt((a.x-x)**2+(a.y-y)**2)<radius*0.3);if(isNew){exploredAreas.push({x,y,radius});if(exploredAreas.length>1000)exploredAreas.shift();}}
 
 // ==================== ПРОХОДЫ ====================
-function addConnectionPoints(r){
-    if(r.type==='rect'||r.type==='image')r.connectionPoints=[{x:r.x+r.w/2,y:r.y,id:'cp_t'},{x:r.x+r.w,y:r.y+r.h/2,id:'cp_r'},{x:r.x+r.w/2,y:r.y+r.h,id:'cp_b'},{x:r.x,y:r.y+r.h/2,id:'cp_l'}];
-    else if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius;r.connectionPoints=[{x:cx,y:cy-r.radius,id:'cp_t'},{x:cx+r.radius,y:cy,id:'cp_r'},{x:cx,y:cy+r.radius,id:'cp_b'},{x:cx-r.radius,y:cy,id:'cp_l'}];}
-    else if(r.type==='polygon'&&r.points.length>=3)r.connectionPoints=r.points.map((p,i)=>({x:p.x,y:p.y,id:'cp_'+i}));
-}
-function updateConnectedPassages(mr){
-    const allObjects = [...rooms, ...images];
-    passages.forEach(p=>{
-        const r1=allObjects.find(r=>r.id===p.room1Id),r2=allObjects.find(r=>r.id===p.room2Id);
-        if(r1&&p.points.length>0)p.points[0]=getClosestPointOnRoom(r1,p.points[1].x,p.points[1].y);
-        if(r2&&p.points.length>1){const li=p.points.length-1;p.points[li]=getClosestPointOnRoom(r2,p.points[li-1].x,p.points[li-1].y);}
-    });
-}
-function updatePassageEndpoints(p){
-    if(p.points.length<2)return;
-    const allObjects=[...rooms,...images];
-    const r1=allObjects.find(r=>r.id===p.room1Id),r2=allObjects.find(r=>r.id===p.room2Id);
-    if(r1)p.points[0]=getClosestPointOnRoom(r1,p.points[1].x,p.points[1].y);
-    if(r2){const li=p.points.length-1;p.points[li]=getClosestPointOnRoom(r2,p.points[li-1].x,p.points[li-1].y);}
-}
-function addPassagePoint(){const p=getSelectedObject();if(!p||!p.points||p.points.length<2)return;const li=p.points.length-1;p.points.splice(li,0,{x:(p.points[li-1].x+p.points[li].x)/2,y:(p.points[li-1].y+p.points[li].y)/2});}
+function addConnectionPoints(r){if(r.type==='rect'||r.type==='image')r.connectionPoints=[{x:r.x+r.w/2,y:r.y,id:'cp_t'},{x:r.x+r.w,y:r.y+r.h/2,id:'cp_r'},{x:r.x+r.w/2,y:r.y+r.h,id:'cp_b'},{x:r.x,y:r.y+r.h/2,id:'cp_l'}];else if(r.type==='circle'){const cx=r.x+r.radius,cy=r.y+r.radius;r.connectionPoints=[{x:cx,y:cy-r.radius,id:'cp_t'},{x:cx+r.radius,y:cy,id:'cp_r'},{x:cx,y:cy+r.radius,id:'cp_b'},{x:cx-r.radius,y:cy,id:'cp_l'}];}else if(r.type==='polygon'&&r.points.length>=3)r.connectionPoints=r.points.map((p,i)=>({x:p.x,y:p.y,id:'cp_'+i}));}
+function updateConnectedPassages(mr){const allObjects=[...rooms,...images];passages.forEach(passage=>{const lastIdx=passage.points.length-1;if(passage.room1Id===mr.id)passage.points[0]=getClosestPointOnRoom(mr,passage.points[Math.min(1,lastIdx)].x,passage.points[Math.min(1,lastIdx)].y);if(passage.room2Id===mr.id)passage.points[lastIdx]=getClosestPointOnRoom(mr,passage.points[Math.max(0,lastIdx-1)].x,passage.points[Math.max(0,lastIdx-1)].y);});}
+function updatePassageEndpoints(passage){if(passage.points.length<2)return;const allObjects=[...rooms,...images];const lastIdx=passage.points.length-1;const r1=allObjects.find(r=>r.id===passage.room1Id),r2=allObjects.find(r=>r.id===passage.room2Id);if(r1)passage.points[0]=getClosestPointOnRoom(r1,passage.points[1].x,passage.points[1].y);if(r2)passage.points[lastIdx]=getClosestPointOnRoom(r2,passage.points[lastIdx-1].x,passage.points[lastIdx-1].y);}
+function addPassagePoint(){const passage=getSelectedObject();if(!passage||!passage.points||passage.points.length<2)return;const lastIdx=passage.points.length-1;const midX=(passage.points[lastIdx-1].x+passage.points[lastIdx].x)/2;const midY=(passage.points[lastIdx-1].y+passage.points[lastIdx].y)/2;passage.points.splice(lastIdx,0,{x:midX,y:midY});console.log('➕ Точка перегиба добавлена. Всего точек:',passage.points.length);}
 
 // ==================== UI ====================
-function setMode(m){
-    mode=m;selectedId=null;passageFirstRoom=null;passageFirstPoint=null;
-    ['btnSelect','btnRect','btnCircle','btnPolygon','btnImage','btnPassage','btnText'].forEach(id=>document.getElementById(id).style.display=mode==='master'?'':'none');
-    document.getElementById('playerControls').style.display=mode==='player'?'':'none';
-    if(mode==='master')tool='select';
-    updateUI();updatePropertyPanel();
-    container.style.cursor=mode==='player'?'default':'default';
-}
+function setMode(m){mode=m;selectedId=null;selectedPointIndex=-1;passageFirstRoom=null;passageFirstPoint=null;['btnSelect','btnRect','btnCircle','btnPolygon','btnImage','btnPassage','btnText'].forEach(id=>document.getElementById(id).style.display=mode==='master'?'':'none');document.getElementById('playerControls').style.display=mode==='player'?'':'none';if(mode==='master')tool='select';updateUI();updatePropertyPanel();container.style.cursor=mode==='player'?'default':'default';}
 function setTool(t){if(mode==='player')return;tool=t;passageFirstRoom=null;passageFirstPoint=null;isCreatingPolygon=false;updateUI();updatePropertyPanel();container.style.cursor=t==='select'?'default':'crosshair';}
-function updateUI(){
-    document.querySelectorAll('#toolbar button').forEach(b=>b.classList.remove('active'));
-    document.getElementById('btnMaster').classList.toggle('active',mode==='master');
-    document.getElementById('btnPlayer').classList.toggle('active',mode==='player');
-    if(mode==='master'){
-        document.getElementById('btnSelect').classList.toggle('active',tool==='select');
-        document.getElementById('btnRect').classList.toggle('active',tool==='rect');
-        document.getElementById('btnCircle').classList.toggle('active',tool==='circle');
-        document.getElementById('btnPolygon').classList.toggle('active',tool==='polygon'||isCreatingPolygon);
-        document.getElementById('btnImage').classList.toggle('active',tool==='image');
-        document.getElementById('btnPassage').classList.toggle('active',tool==='passage');
-        document.getElementById('btnText').classList.toggle('active',tool==='text');
-    }
-}
-function updatePropertyPanel(){
-    const sel=getSelectedObject();
-    document.getElementById('selectedInfo').textContent=sel?sel.name||'Без имени':'ничего';
-    document.getElementById('propName').value=sel?sel.name||'':'';
-    document.getElementById('propColor').value=sel?sel.color||'#4a90d9':'#4a90d9';
-    document.getElementById('propName').disabled=!sel;
-    document.getElementById('propColor').disabled=!sel;
-    document.getElementById('btnDelete').disabled=!sel;
-    document.getElementById('btnApply').disabled=!sel;
-    
-    const isShape=sel&&sel.type&&(sel.type==='rect'||sel.type==='circle'||sel.type==='polygon'||sel.type==='image');
-    const isPassage=sel&&sel.points&&sel.thickness!==undefined;
-    
-    document.getElementById('shapeControls').style.display=isShape?'':'none';
-    document.getElementById('passageControls').style.display=isPassage?'':'none';
-    document.getElementById('btnAddPoint').style.display=isPassage?'':'none';
-    
-    if(isShape){
-        document.getElementById('propScale').value=sel.scale||1;
-        document.getElementById('scaleValue').textContent=(sel.scale||1).toFixed(2)+'x';
-        document.getElementById('propNameOpacity').value=Math.round((sel.nameOpacity||1)*100);
-        document.getElementById('nameOpacityValue').textContent=Math.round((sel.nameOpacity||1)*100)+'%';
-    }
-    if(isPassage)document.getElementById('propThickness').value=sel.thickness;
-}
-function getSelectedObject(){
-    if(!selectedId)return null;
-    return rooms.find(r=>r.id===selectedId)||images.find(img=>img.id===selectedId)||texts.find(t=>t.id===selectedId)||passages.find(p=>p.id===selectedId)||tokens.find(t=>t.id===selectedId)||null;
-}
-function deleteSelected(){
-    if(!selectedId)return;
-    rooms=rooms.filter(r=>r.id!==selectedId);
-    images=images.filter(img=>img.id!==selectedId);
-    texts=texts.filter(t=>t.id!==selectedId);
-    passages=passages.filter(p=>p.id!==selectedId&&p.room1Id!==selectedId&&p.room2Id!==selectedId);
-    tokens=tokens.filter(t=>t.id!==selectedId);
-    if(tokens.length===0){tokens.push({id:'token_'+Date.now(),x:400,y:300,name:'Игрок',letter:'И',color:'#00ff88',size:24,hasVision:true});activeTokenId=tokens[0].id;}
-    if(activeTokenId===selectedId)activeTokenId=tokens[0]?tokens[0].id:null;
-    selectedId=null;updatePropertyPanel();
-}
+function updateUI(){document.querySelectorAll('#toolbar button').forEach(b=>b.classList.remove('active'));document.getElementById('btnMaster').classList.toggle('active',mode==='master');document.getElementById('btnPlayer').classList.toggle('active',mode==='player');if(mode==='master'){document.getElementById('btnSelect').classList.toggle('active',tool==='select');document.getElementById('btnRect').classList.toggle('active',tool==='rect');document.getElementById('btnCircle').classList.toggle('active',tool==='circle');document.getElementById('btnPolygon').classList.toggle('active',tool==='polygon'||isCreatingPolygon);document.getElementById('btnImage').classList.toggle('active',tool==='image');document.getElementById('btnPassage').classList.toggle('active',tool==='passage');document.getElementById('btnText').classList.toggle('active',tool==='text');}}
+function updatePropertyPanel(){const sel=getSelectedObject();document.getElementById('selectedInfo').textContent=sel?sel.name||'Без имени':'ничего';document.getElementById('propName').value=sel?sel.name||'':'';document.getElementById('propColor').value=sel?sel.color||'#4a90d9':'#4a90d9';document.getElementById('propName').disabled=!sel;document.getElementById('propColor').disabled=!sel;document.getElementById('btnDelete').disabled=!sel;document.getElementById('btnApply').disabled=!sel;const isShape=sel&&sel.type&&(sel.type==='rect'||sel.type==='circle'||sel.type==='polygon'||sel.type==='image');const isPassage=sel&&sel.points&&sel.thickness!==undefined;document.getElementById('shapeControls').style.display=isShape?'':'none';document.getElementById('passageControls').style.display=isPassage?'':'none';document.getElementById('btnAddPoint').style.display=isPassage?'':'none';if(isShape){document.getElementById('propScale').value=sel.scale||1;document.getElementById('scaleValue').textContent=(sel.scale||1).toFixed(2)+'x';document.getElementById('propNameOpacity').value=Math.round((sel.nameOpacity||1)*100);document.getElementById('nameOpacityValue').textContent=Math.round((sel.nameOpacity||1)*100)+'%';}if(isPassage)document.getElementById('propThickness').value=sel.thickness;}
+function getSelectedObject(){if(!selectedId)return null;return rooms.find(r=>r.id===selectedId)||images.find(img=>img.id===selectedId)||texts.find(t=>t.id===selectedId)||passages.find(p=>p.id===selectedId)||tokens.find(t=>t.id===selectedId)||null;}
+function deleteSelected(){if(!selectedId)return;if(selectedPointIndex>=0){const passage=getSelectedObject();if(passage&&passage.points&&passage.points.length>2){const idx=selectedPointIndex;if(idx>0&&idx<passage.points.length-1){passage.points.splice(idx,1);selectedPointIndex=-1;updatePropertyPanel();return;}}}rooms=rooms.filter(r=>r.id!==selectedId);images=images.filter(img=>img.id!==selectedId);texts=texts.filter(t=>t.id!==selectedId);passages=passages.filter(p=>p.id!==selectedId);tokens=tokens.filter(t=>t.id!==selectedId);if(tokens.length===0){tokens.push({id:'token_'+Date.now(),x:400,y:300,name:'Игрок',letter:'И',color:'#00ff88',size:24,hasVision:true});activeTokenId=tokens[0].id;}if(activeTokenId===selectedId)activeTokenId=tokens[0]?tokens[0].id:null;selectedId=null;selectedPointIndex=-1;updatePropertyPanel();}
 
 // ==================== ЭКСПОРТ/ИМПОРТ ====================
-function exportMap(){
-    const exportImages = images.map(img => ({
-        id: img.id, type: 'image', x: img.x, y: img.y, w: img.w, h: img.h,
-        originalWidth: img.originalWidth, originalHeight: img.originalHeight,
-        name: img.name, color: img.color, dataUrl: img.dataUrl,
-        scale: img.scale, nameOpacity: img.nameOpacity, connectionPoints: img.connectionPoints
-    }));
-    const data={rooms,images:exportImages,texts,passages,tokens,activeTokenId,exploredAreas,version:'3.6',globalGridSize,playerVisionRadius};
-    const json=JSON.stringify(data,null,2);
-    const blob=new Blob([json],{type:'application/json'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');a.href=url;a.download='map_'+new Date().toISOString().slice(0,10)+'.json';a.click();
-    URL.revokeObjectURL(url);
-    navigator.clipboard.writeText(json).catch(()=>{});
-    alert('✅ Экспортировано!');
-}
-
-function importMap(){
-    const input=document.createElement('input');input.type='file';input.accept='.json';
-    input.onchange=function(e){
-        const file=e.target.files[0];if(!file)return;
-        const reader=new FileReader();
-        reader.onload=function(ev){
-            try{
-                const data=JSON.parse(ev.target.result);
-                if(data.rooms){rooms=data.rooms;rooms.forEach(r=>{if(r.nameOpacity===undefined)r.nameOpacity=1;if(r.scale===undefined)r.scale=1;});}
-                if(data.texts)texts=data.texts;
-                if(data.passages)passages=data.passages;
-                if(data.tokens){tokens=data.tokens;tokens.forEach(t=>{if(t.hasVision===undefined)t.hasVision=false;});}
-                if(data.activeTokenId)activeTokenId=data.activeTokenId;
-                if(data.exploredAreas)exploredAreas=data.exploredAreas;
-                if(data.globalGridSize!==undefined){globalGridSize=data.globalGridSize;document.getElementById('globalGridSize').value=globalGridSize;document.getElementById('globalGridValue').textContent=globalGridSize+'px';}
-                if(data.playerVisionRadius!==undefined){playerVisionRadius=data.playerVisionRadius;document.getElementById('visionRange').value=playerVisionRadius;document.getElementById('visionValue').textContent=playerVisionRadius;}
-                images=[];
-                if(data.images){data.images.forEach(imgData=>{const img=new Image();img.src=imgData.dataUrl;img.onload=function(){const imageObj={id:imgData.id,type:'image',x:imgData.x,y:imgData.y,w:imgData.w,h:imgData.h,originalWidth:imgData.originalWidth,originalHeight:imgData.originalHeight,name:imgData.name,color:imgData.color,img:img,dataUrl:imgData.dataUrl,scale:imgData.scale||1,nameOpacity:imgData.nameOpacity||1,connectionPoints:imgData.connectionPoints||[]};if(!imageObj.connectionPoints.length)addImageConnectionPoints(imageObj);images.push(imageObj);};});}
-                selectedId=null;updatePropertyPanel();
-                setTimeout(() => alert('✅ Загружено!\nКомнат: '+rooms.length+'\nИзображений: '+images.length+'\nТокенов: '+tokens.length), 500);
-            }catch(err){alert('❌ Ошибка: '+err.message);}
-        };
-        reader.readAsText(file);
-    };
-    input.click();
-}
+function exportMap(){const exportImages=images.map(img=>({id:img.id,type:'image',x:img.x,y:img.y,w:img.w,h:img.h,originalWidth:img.originalWidth,originalHeight:img.originalHeight,name:img.name,color:img.color,dataUrl:img.dataUrl,scale:img.scale,nameOpacity:img.nameOpacity,connectionPoints:img.connectionPoints}));const exportPassages=passages.map(p=>({...p,fixedPoints:p.fixedPoints?[...p.fixedPoints]:[0,p.points.length-1]}));const data={rooms,images:exportImages,texts,passages:exportPassages,tokens,activeTokenId,exploredAreas,version:'3.8',globalGridSize,playerVisionRadius};const json=JSON.stringify(data,null,2);const blob=new Blob([json],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='map_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);navigator.clipboard.writeText(json).catch(()=>{});alert('✅ Экспортировано!');}
+function importMap(){const input=document.createElement('input');input.type='file';input.accept='.json';input.onchange=function(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=function(ev){try{const data=JSON.parse(ev.target.result);if(data.rooms){rooms=data.rooms;rooms.forEach(r=>{if(r.nameOpacity===undefined)r.nameOpacity=1;if(r.scale===undefined)r.scale=1;});}if(data.texts)texts=data.texts;if(data.passages){passages=data.passages;passages.forEach(p=>{if(p.fixedPoints)p.fixedPoints=new Set(p.fixedPoints);else p.fixedPoints=new Set([0,p.points.length-1]);});}if(data.tokens){tokens=data.tokens;tokens.forEach(t=>{if(t.hasVision===undefined)t.hasVision=false;});}if(data.activeTokenId)activeTokenId=data.activeTokenId;if(data.exploredAreas)exploredAreas=data.exploredAreas;if(data.globalGridSize!==undefined){globalGridSize=data.globalGridSize;document.getElementById('globalGridSize').value=globalGridSize;document.getElementById('globalGridValue').textContent=globalGridSize+'px';}if(data.playerVisionRadius!==undefined){playerVisionRadius=data.playerVisionRadius;document.getElementById('visionRange').value=playerVisionRadius;document.getElementById('visionValue').textContent=playerVisionRadius;}images=[];if(data.images){data.images.forEach(imgData=>{const img=new Image();img.src=imgData.dataUrl;img.onload=function(){const imageObj={id:imgData.id,type:'image',x:imgData.x,y:imgData.y,w:imgData.w,h:imgData.h,originalWidth:imgData.originalWidth,originalHeight:imgData.originalHeight,name:imgData.name,color:imgData.color,img:img,dataUrl:imgData.dataUrl,scale:imgData.scale||1,nameOpacity:imgData.nameOpacity||1,connectionPoints:imgData.connectionPoints||[]};if(!imageObj.connectionPoints.length)addImageConnectionPoints(imageObj);images.push(imageObj);};});}selectedId=null;selectedPointIndex=-1;updatePropertyPanel();setTimeout(()=>alert('✅ Загружено!\nКомнат: '+rooms.length+'\nИзображений: '+images.length+'\nПроходов: '+passages.length),500);}catch(err){alert('❌ Ошибка: '+err.message);}};reader.readAsText(file);};input.click();}
 
 // ==================== ОТРИСОВКА ====================
-function drawRoomGrid(room){const gs=globalGridSize;if(!gs||gs<=0||camera.zoom*gs<8)return;const center=getRoomCenter(room);ctx.save();const range=2000;const sx=Math.floor((center.x-range)/gs)*gs,ex=Math.ceil((center.x+range)/gs)*gs,sy=Math.floor((center.y-range)/gs)*gs,ey=Math.ceil((center.y+range)/gs)*gs;for(let x=sx;x<=ex;x+=gs)drawVLine(room,x,sy,ey,gs);for(let y=sy;y<=ey;y+=gs)drawHLine(room,y,sx,ex,gs);const cs=4/camera.zoom;ctx.strokeStyle='#ff4444';ctx.lineWidth=2.5/camera.zoom;ctx.beginPath();ctx.moveTo(center.x-cs,center.y);ctx.lineTo(center.x+cs,center.y);ctx.moveTo(center.x,center.y-cs);ctx.lineTo(center.x,center.y+cs);ctx.stroke();ctx.restore();}
+function drawRoomGrid(room){const gs=globalGridSize;if(!gs||gs<=0||camera.zoom*gs<8)return;const center=getRoomCenter(room);ctx.save();const range=2000;const sx=Math.floor((center.x-range)/gs)*gs,ex=Math.ceil((center.x+range)/gs)*gs,sy=Math.floor((center.y-range)/gs)*gs,ey=Math.ceil((center.y+range)/gs)*gs;for(let x=sx;x<=ex;x+=gs)drawVLine(room,x,sy,ey,gs);for(let y=sy;y<=ey;y+=gs)drawHLine(room,y,sx,ex,gs);ctx.restore();}
 function drawVLine(room,x,minY,maxY,step){let drawing=false,startY=0;for(let y=minY;y<=maxY;y+=step/4){const inside=pointInRoom(room,x,y);if(inside&&!drawing){drawing=true;startY=y;}else if(!inside&&drawing){drawing=false;if(y-startY>step*0.5)drawSeg(x,startY,x,y);}}if(drawing)drawSeg(x,startY,x,maxY);}
 function drawHLine(room,y,minX,maxX,step){let drawing=false,startX=0;for(let x=minX;x<=maxX;x+=step/4){const inside=pointInRoom(room,x,y);if(inside&&!drawing){drawing=true;startX=x;}else if(!inside&&drawing){drawing=false;if(x-startX>step*0.5)drawSeg(startX,y,x,y);}}if(drawing)drawSeg(startX,y,maxX,y);}
 function drawSeg(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle='#ffffff';ctx.lineWidth=2.5/camera.zoom;ctx.stroke();ctx.strokeStyle='#000000';ctx.lineWidth=1.5/camera.zoom;ctx.stroke();}
 function drawRoom(room){ctx.save();ctx.fillStyle=room.color||'#4a90d9';ctx.strokeStyle=room.id===selectedId?'#ffffff':'#00000088';ctx.lineWidth=(room.id===selectedId?3:2)/camera.zoom;ctx.globalAlpha=0.85;if(room.type==='rect'){ctx.fillRect(room.x,room.y,room.w,room.h);ctx.strokeRect(room.x,room.y,room.w,room.h);}else if(room.type==='circle'){ctx.beginPath();ctx.arc(room.x+room.radius,room.y+room.radius,room.radius,0,Math.PI*2);ctx.fill();ctx.stroke();}else if(room.type==='polygon'&&room.points.length>=3){ctx.beginPath();ctx.moveTo(room.points[0].x,room.points[0].y);for(let i=1;i<room.points.length;i++)ctx.lineTo(room.points[i].x,room.points[i].y);ctx.closePath();ctx.fill();ctx.stroke();}ctx.restore();drawRoomGrid(room);if(room.name&&camera.zoom>0.2){const c=getRoomCenter(room),op=room.nameOpacity!==undefined?room.nameOpacity:1;ctx.save();ctx.fillStyle='#ffffff';ctx.font=`bold ${Math.max(10,13/camera.zoom)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=op;ctx.shadowColor='#000000';ctx.shadowBlur=4/camera.zoom;ctx.fillText(room.name,c.x,c.y);ctx.restore();}if(mode==='master'&&tool==='passage'&&room.connectionPoints){ctx.save();ctx.globalAlpha=1;ctx.fillStyle='#ffff00';room.connectionPoints.forEach(cp=>{ctx.beginPath();ctx.arc(cp.x,cp.y,5/camera.zoom,0,Math.PI*2);ctx.fill();});ctx.restore();}}
 function drawImage(img){if(!img.img)return;ctx.save();ctx.drawImage(img.img,img.x,img.y,img.w,img.h);ctx.strokeStyle=img.id===selectedId?'#ffffff':'#00000088';ctx.lineWidth=(img.id===selectedId?3:2)/camera.zoom;ctx.strokeRect(img.x,img.y,img.w,img.h);drawRoomGrid(img);if(img.name&&camera.zoom>0.2){const c=getRoomCenter(img),op=img.nameOpacity!==undefined?img.nameOpacity:1;ctx.fillStyle='#ffffff';ctx.font=`bold ${Math.max(10,13/camera.zoom)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=op;ctx.shadowColor='#000000';ctx.shadowBlur=4/camera.zoom;ctx.fillText(img.name,c.x,c.y);}if(mode==='master'&&tool==='passage'&&img.connectionPoints){ctx.globalAlpha=1;ctx.fillStyle='#ffff00';img.connectionPoints.forEach(cp=>{ctx.beginPath();ctx.arc(cp.x,cp.y,5/camera.zoom,0,Math.PI*2);ctx.fill();});}ctx.restore();}
-function drawPassage(p){if(p.points.length<2)return;ctx.save();ctx.strokeStyle=p.id===selectedId?'#ffffff':(p.color||'#888888');ctx.lineWidth=(p.thickness||3)/camera.zoom;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=0.9;ctx.beginPath();ctx.moveTo(p.points[0].x,p.points[0].y);for(let i=1;i<p.points.length;i++)ctx.lineTo(p.points[i].x,p.points[i].y);ctx.stroke();ctx.fillStyle='#ffff00';p.points.forEach(pt=>{ctx.beginPath();ctx.arc(pt.x,pt.y,4/camera.zoom,0,Math.PI*2);ctx.fill();});ctx.restore();}
+function drawPassage(p){if(p.points.length<2)return;ctx.save();ctx.strokeStyle=p.id===selectedId?'#ffffff':(p.color||'#888888');ctx.lineWidth=(p.thickness||3)/camera.zoom;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=0.9;ctx.beginPath();ctx.moveTo(p.points[0].x,p.points[0].y);for(let i=1;i<p.points.length;i++)ctx.lineTo(p.points[i].x,p.points[i].y);ctx.stroke();const lastIdx=p.points.length-1;for(let i=0;i<p.points.length;i++){const pt=p.points[i];const isEndpoint=(i===0||i===lastIdx);const isSelected=(p.id===selectedId&&i===selectedPointIndex);ctx.beginPath();ctx.arc(pt.x,pt.y,(isSelected?6:isEndpoint?5:4)/camera.zoom,0,Math.PI*2);if(isEndpoint){ctx.fillStyle='#ff4444';}else if(isSelected){ctx.fillStyle='#ffffff';}else{ctx.fillStyle='#ffff00';}ctx.fill();ctx.strokeStyle='#000000';ctx.lineWidth=1/camera.zoom;ctx.stroke();}ctx.restore();}
 function drawTexts(){texts.forEach(t=>{ctx.save();ctx.fillStyle=t.color||'#ffffff';ctx.font=`${18/camera.zoom}px Arial`;ctx.globalAlpha=1;ctx.shadowColor='#000000';ctx.shadowBlur=3/camera.zoom;ctx.fillText(t.text,t.x,t.y);if(t.id===selectedId){ctx.shadowBlur=0;ctx.strokeStyle='#ffffff';ctx.lineWidth=2/camera.zoom;const tw=ctx.measureText(t.text).width;ctx.strokeRect(t.x-3,t.y-18,tw+6,22);}ctx.restore();});}
 function drawToken(token){ctx.save();const s=token.size;const isActive=token.id===activeTokenId;if(token.hasVision){const g=ctx.createRadialGradient(token.x,token.y,s*0.3/camera.zoom,token.x,token.y,s*1.5/camera.zoom);g.addColorStop(0,token.color+'88');g.addColorStop(1,token.color+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(token.x,token.y,s*1.5/camera.zoom,0,Math.PI*2);ctx.fill();}ctx.fillStyle=token.color;ctx.strokeStyle=token.id===selectedId?'#ffffff':(isActive?'#ffff00':'#000000');ctx.lineWidth=(isActive||token.id===selectedId?3:2)/camera.zoom;ctx.beginPath();ctx.arc(token.x,token.y,s*0.5/camera.zoom,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#000000';ctx.font=`bold ${Math.max(8,s*0.4/camera.zoom)}px Arial`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(token.letter,token.x,token.y);if(token.name&&camera.zoom>0.3){ctx.fillStyle='#ffffff';ctx.font=`bold ${Math.max(8,11/camera.zoom)}px Arial`;ctx.shadowColor='#000000';ctx.shadowBlur=3/camera.zoom;ctx.fillText(token.name+(token.hasVision?' 🔦':''),token.x,token.y-s*0.6/camera.zoom-6/camera.zoom);}ctx.restore();}
 function drawPlayerNotes(){playerNotes.forEach(n=>{ctx.save();ctx.font=`${14/camera.zoom}px Arial`;const tw=ctx.measureText(n.text).width;ctx.fillStyle='#000000cc';ctx.fillRect(n.x-3,n.y-15,tw+6,18);ctx.fillStyle='#ffff00';ctx.globalAlpha=0.9;ctx.fillText(n.text,n.x,n.y);ctx.restore();});}
